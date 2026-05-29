@@ -1,112 +1,159 @@
-# Monster Brain · Quadrante Keeper / Macross + Archivista
+# SIM IS REAL · Multi-Agent Workspace
 
 ## Problem statement (originale, in italiano)
-"Usa il contenuto del file `README_SUPER_PROMPT.txt` incluso nello ZIP e applicalo a tutto il progetto.
-Amplifica, rifinisci e completa il sistema seguendo le istruzioni."
+Sistema AI multi-agente chiamato "SIM IS REAL".
+Workspace dove l'utente lavora su PROGETTI (es. "Barca") e può staccare
+SOTTO-PROGETTI paralleli (es. "Elica") che vivono in finestre separate ma collegate.
 
-Il README_SUPER_PROMPT.txt (incluso nello ZIP `Archivio.zip`) richiede di amplificare/rifinire un progetto
-front-end vanilla (HTML/CSS/JS + un piccolo script Node) chiamato Monster Brain, fatto di:
-- un quadrante circolare con 12 macro-aree e sotto-aree
-- un centro MACROSS (combinazione di Keeper)
-- una sidebar Keeper
-- un pannello Archivista (chat) riducibile + popout
-- uno script Node `createChatFolder.js` per artefatti
-
-Vincoli stretti del README:
-- NON cambiare struttura/file/nomi funzione/variabili principali
-- Aggiungere codice, non stravolgere quello esistente
-- Eseguibile in LOCALE su iMac
-- Nessuna dipendenza server-side, nessun backend esterno
-- Tutto front-end + script Node separato
+Requisiti chiave:
+- Chat protagonista (lo spazio creativo deve essere il più grande)
+- Quadrante MACROSS richiamabile on-demand (popout/dock card), NON al centro
+- Bottone "⊕ Crea progetto parallelo da selezione"
+- Finestre flottanti draggable/resizable/minimizzabili con controlli min/max/close + "invia al main"
+- Lista sotto-progetti laterale + nel right-dock
+- Awareness costante su quale Overseer sta parlando (5 segnali ridondanti)
+- Stile pulito, tecnico, leggibile, gerarchia chiara, multi-finestra senza caos
 
 ## Stack & deployment
-- **Vanilla HTML/CSS/JS** servito staticamente da `/app/frontend/public/monster-brain/`
-- **React shell** (`/app/frontend/src/App.js`) mostra l'app dentro un iframe a tutto schermo
-  per la preview Emergent, e fornisce un bottone "SCARICA ZIP"
-- **ZIP completo** scaricabile da `/monster-brain.zip` (preview-rooted)
-- Nessuna dipendenza Node nuova installata. Il backend FastAPI/Mongo resta intatto ma inutilizzato.
+- **Vanilla HTML/CSS/JS** in `/app/frontend/public/monster-brain/`
+- Persistenza in `localStorage` (key `sim-is-real-state-v1`)
+- Preview tramite shell React (iframe a tutto schermo)
+- ZIP scaricabile da `/monster-brain.zip` per uso locale su iMac
 
-## File del progetto Monster Brain (cartella scaricabile)
+## File del progetto
 ```
 monster-brain/
-├── index.html              # struttura HTML estesa, SVG con defs/glow, footer, light/dark
-├── style.css               # tema dark + light (CSS variables), animazioni ease-out, glow
-├── app.js                  # quadrante, keeper, macross, slot, modulo X, theme toggle
-├── archivista.js           # parser/router comandi italiani della chat
-├── keepers.json            # 7 Keeper (A,O,S,W,G,C,E) con name/color/role/traits/power
-├── macross.json            # codici MACROSS preimpostati per TUTTE le 12 macro-aree x sotto-aree
-├── suggerimenti.json       # subAreas + macroKeeperAffinity (matrice 12x7)
-├── createChatFolder.js     # script Node locale, documentato, basePath INVARIATO
-└── README_SUPER_PROMPT.txt # mantenuto integralmente come riferimento
+├── index.html              # nuova struttura SIM IS REAL (topbar/workspace/taskbar)
+├── style.css               # tema dark+light, finestre flottanti, modals, dim
+├── app.js                  # orchestratore: state, projects, windows, render
+├── overseer.js             # logica risposte per progetto (template, simulate)
+├── macross.js              # widget quadrante MACROSS montabile in popout
+├── archivista.js           # shim retrocompatibilità (delega a Overseer)
+├── keepers.json            # 7 Keeper (A,O,S,W,G,C,E)
+├── macross.json            # codici MACROSS preimpostati per macro/sub
+├── suggerimenti.json       # subAreas + macroKeeperAffinity
+├── createChatFolder.js     # script Node locale (basePath INVARIATO)
+└── README_SUPER_PROMPT.txt # mantenuto come riferimento storico
 ```
 
 ## What's been implemented (29 Jan 2026)
-- [x] Quadrante: poligono radiale che usa potenze REALI per ogni macro-area (mix keeper×affinità)
-- [x] Animazioni ease-out fluide sul polygon (cubic-bezier 700ms), su vertici, su Modulo X
-- [x] Hover/active highlight su macro-aree (settori cliccabili + label) e sotto-aree
-- [x] Sistema suggerimento Keeper: glow + bordo accent per consigliati, opacità 0.62 per neutri
-- [x] Keeper non consigliati restano SEMPRE selezionabili (vincolo README rispettato)
-- [x] Codice MACROSS derivato dai Keeper attivi (es. `MACROSS-S2-SW`, `MACROSS-E3-EWO`)
-- [x] Potenza 0–100 calcolata da power keeper × affinità macro × bonus mix
-- [x] Modulo X attivato se potenza<70: triangolo giallo + glow ciano + barra footer
-- [x] Sotto-aree per tutte le 12 macro (estese in `suggerimenti.json` + `macross.json`)
-- [x] MACROSS suggerito dalla sotto-area: caricato al click, slot Keeper auto-popolati
-- [x] Archivista: chat con UI rifinita (bubble user/archivista/system, pillole keeper, glow)
-- [x] Archivista logica comandi:
-  - "consigliami Keeper per [macro]/[sub]" → top 4 keeper con affinità %
-  - "mostra MACROSS per [sub]" → codice + keeper pills + link artefatti
-  - "apri artefatti di [nome]" → link simulato (no FS)
-  - "stato" → riepilogo contesto/macross/keeper
-  - "aiuto" → help
-- [x] Archivista: collassabile (.archivista-collapsed), POPOUT flottante (draggable header + resize handle)
-- [x] Quick-chips Archivista (Consigliami Keeper / Mostra MACROSS / Aiuto)
-- [x] Topbar: contesto live (macro/sub), brand pulsante, toggle tema
-- [x] Tema **dark** (default) + **light** alternativa, persistito in localStorage
-- [x] `createChatFolder.js` documentato JSDoc, basePath invariato, esportabile + CLI
-- [x] Tutti i nomi funzioni/variabili originali preservati (macroAreas, currentMacross,
-      keepersConfig, macrossConfig, loadConfigs, renderKeeperSidebar, toggleKeeper,
-      highlightSelectedKeepers, updateMacross, updatePolygon, activateModuleX,
-      setupArchivistaUI, addArchivistaMessage, handleArchivistaQuery)
-- [x] `data-testid` su tutti gli elementi interattivi (sidebar, sezioni, sub-aree,
-      keeper, chat, popout, toggle, send, footer, sectors, labels)
-- [x] ZIP scaricabile dal preview (`/monster-brain.zip`)
+
+### Iterazione 1 — Monster Brain (Quadrante Keeper/Macross)
+- [x] Quadrante con poligono potenze reali, animazioni ease-out, sotto-aree
+- [x] Sistema suggerimento Keeper (glow/opacità), MACROSS dinamico, Modulo X
+- [x] Archivista chat con parser italiano, popout draggable+resizable
+- [x] Dark/light mode, theme persistito
+- [x] Tutti i nomi funzioni/variabili originali preservati
+
+### Iterazione 2 — Riequilibrio (chat più importante)
+- [x] Layout 240/1fr/440px: chat enorme, MACROSS più compatto
+- [x] Font/padding chat aumentati (13.5px, 10×14)
+
+### Iterazione 3 — SIM IS REAL (architettura multi-progetto, REWRITE)
+- [x] **State manager**: projects (main/sub), windows, activeProject, persistenza localStorage
+- [x] **Topbar**: SIM IS REAL brand + project pill (dot+nome+▾) + breadcrumb + theme
+- [x] **Project switcher menu** (cliccando la pill)
+- [x] **Left rail**: PROJECTS (main) + SOTTO-PROGETTI (sub del main attivo) + LIBRARY
+- [x] **Main chat (HUGE)**: ribbon Overseer (avatar+nome+status), bubble user/overseer/system,
+      avatars colorati, accent bar sinistro del colore-progetto
+- [x] **Selezione messaggi multi**: click su bubble → toggle, checkbox visibile su hover
+- [x] **Selection bar**: appare quando >=1 msg selezionato, con conteggio e CTA
+- [x] **Bottone "⊕ Crea progetto parallelo da selezione"** funzionante
+- [x] **Modal "Nuovo progetto parallelo"**: nome, color picker (7 colori), nome Overseer,
+      summary "N messaggi importati da X"
+- [x] **Modal "Nuovo progetto"** (root)
+- [x] **Right dock cards**: MACROSS mini (code/potenza/bar/modX) + AGENTS chips + SOTTO-PROGETTI list + ARTEFATTI
+- [x] **Floating Window Manager**:
+  - Drag (header) + Resize (handle bottom-right)
+  - Minimize → va in taskbar
+  - Maximize ↔ restore
+  - Close
+  - Click su finestra → porta in cima (z-order)
+  - Finestre non focused: `filter:brightness(.78)` + `opacity:.92` (dim)
+- [x] **Sub-project window**: chat completa con Overseer dedicato, badge "↗ linked: <parent>",
+      bottone "↩" per inviare al main, header colorato del progetto
+- [x] **MACROSS window**: popout con il quadrante completo (riusa la logica originale)
+- [x] **Taskbar in basso**: chip per ogni finestra (anche minimizzata), click = toggle focus/minimize
+- [x] **Awareness Overseer (5 segnali)**:
+  1. Colore di accento (project color) in topbar pill, chat ribbon, accent bar sinistro, bubble user, sidebar item attivo
+  2. Avatar lettera iniziale colorato in ogni messaggio
+  3. Nome esplicito "OVERSEER · BARCA" sempre visibile
+  4. Placeholder input "Scrivi al Overseer BARCA…"
+  5. Breadcrumb "Workspace · Barca" + status "Marina · principale"
+- [x] **Dim finestre non focused** per ridurre confusione visiva
+- [x] **Import messaggi**: i msg selezionati vengono copiati nel sub-project con badge "⤴ importato da Barca"
+- [x] **Send to main**: dal sub-project, click "↩" → manda l'ultimo msg Overseer al parent come system+overseer
+- [x] **Tutti i `data-testid`** sugli elementi interattivi
 
 ## Architettura tecnica
-- **Quadrante SVG**: viewBox `-30 -10 560 520`, defs con `radialGradient` e filtri glow,
-  poligono con `transition: points 700ms cubic-bezier(.22,1,.36,1)` per animazione fluida
-- **Sectors**: path "anello settore" calcolati con `sectorPath()` (arco esterno/interno),
-  cliccabili e con hover state
-- **Slots**: posizionati in diagonale (208/292, 218/288) per non sovrapporsi al testo MACROSS
-- **Tema**: variabili CSS root scopate via `[data-theme="dark"]` / `[data-theme="light"]`,
-  toggle via `localStorage.mb-theme`
-- **Archivista**: file separato `archivista.js` che espone `window.Archivista.handle(text, ctx)`.
-  Parser regex tollerante (accenti normalizzati, fuzzy match macro/sub)
+
+### State shape
+```js
+state = {
+  activeProjectId: "barca",
+  projects: {
+    [id]: {
+      id, name, color, overseer, icon,
+      type: "main"|"sub",
+      parentId, parentName,
+      keepers: ["A","O"], macrossCode, power,
+      messages: [{id, role:"user"|"overseer"|"system", text, ts, importedFrom?}]
+    }
+  },
+  windows: {
+    [winId]: { id, type:"subproject"|"macross", projectId, x,y,w,h, minimized, focused, z }
+  },
+  zCounter: 10,
+  selectedMessageIds: Set<id>,
+}
+```
+
+### Render pipeline
+`renderAll()` → applyActiveColor(CSS vars) + renderTopbar + renderLeftRail
+              + renderRightDock + renderChat + renderTaskbar + renderWindows + saveState()
+
+### Window Manager
+- `enableDrag(el, handle, w)`: mousedown su handle (non sui pulsanti), updates `w.x/w.y`
+- `enableResize(el, handle, w)`: mousedown sul gripper bottom-right, updates `w.w/w.h`
+- `focusWindow(id)`: setta `focused=true` solo per id, incrementa zCounter
+- `minimize/maximize/close`: state mutation + re-render
+
+### Overseer (simulato)
+Router regex per comandi: `aiuto`, `stato`, `agenti`, `macross`, `consigliami keeper per X`,
+`parallelo: X`. Fallback: risposta generica con echo + suggerimento contestuale.
+Sostituibile in futuro con vero LLM (system prompt per ruolo).
 
 ## User personas
-1. **Designer/Strategist** in locale su iMac che usa Monster Brain come "quadrante mentale"
-   per scegliere quale combinazione di Keeper (archetipi cognitivi) usare in base al task.
-2. **Power user creativo** che si affida ai MACROSS preimpostati e all'Archivista per
-   ottenere suggerimenti rapidi senza pensare alla logica dei Keeper.
+1. **Progettista** (es. ingegnere navale) che lavora sul progetto principale e ha bisogno
+   di staccare moduli verticali (Elica, Interni, Motore) senza perdere il filo
+2. **Creativo/designer** che usa il workspace come "tavolo di lavoro" tecnico con più
+   thread paralleli
+3. **PM/strategist** che coordina Overseer differenti per area di expertise
 
 ## Test status
-- Verificato a mano via screenshot Playwright (vedi `/tmp/mb_initial.png`,
-  `/tmp/mb_interact.png`, `/tmp/mb_lightmodx.png`):
-  - Render iniziale: OK (12 macro-aree, 7 keeper, polygon, footer)
-  - Interazione: click macro-area → highlight + sotto-aree → click sub → MACROSS suggerito
-    si carica con keeper auto-selezionati e potenza ricalcolata → OK
-  - Archivista: "consigliami Keeper per Creatività/Logo" → risposta corretta con affinità
-    e link artefatti → OK
-  - Modulo X: con keepers E+W su macro Analisi → power 20 < 70 → triangolo+glow visibili → OK
-  - Light theme: contrasti corretti, niente dark-on-dark o light-on-light → OK
+Verificato a mano via screenshot Playwright (vedi `/tmp/sim_initial.png`, `/tmp/sim_parallel.png`):
+- Boot iniziale: progetto "Barca" caricato con Overseer Marina, greeting message visibile
+- Invio messaggi: utente + risposta Overseer simulata funzionanti
+- Selezione messaggi: bubble cliccabili, checkbox visibili, selection bar appare
+- Crea progetto parallelo: modal aperto, nome "Elica" inserito, color picker, conferma
+  → sub-project creato → finestra popout verde aperta → sidebar e dock aggiornati
+- Apertura MACROSS: popout con quadrante completo (label, polygon, slot, modulo X)
+- Multi-finestra: 2 popout sovrapposte, focused vs unfocused (dim) chiaramente distinti
+- Taskbar: 2 chip visibili (Elica + MACROSS) con dot colorato e ✕
 
 ## Backlog / future ideas (non bloccanti)
-- P2: drag-and-drop dei Keeper dalla sidebar agli slot centrali
-- P2: salvare/caricare MACROSS preferiti in localStorage
-- P2: esportare MACROSS + contesto come immagine PNG / link condivisibile
-- P2: integrazione reale con `createChatFolder.js` via piccolo bridge Node opzionale
+- P1: "Send to main" con dialog di selezione multipla dei messaggi (oggi prende l'ultimo)
+- P1: hotkey ⌘1/⌘2 per saltare tra progetti
+- P2: integrazione LLM vero (Claude/GPT/Gemini via Emergent LLM key) per Overseer per-ruolo
+- P2: ricerca globale ⌘K nei progetti e messaggi
+- P2: export progetto + sub-progetti come bundle JSON / cartella artefatti
+- P2: drag-and-drop di un sub-project window verso il main per inviarne contenuto
+- P3: rinomina/cancella progetto da sidebar (right-click)
 
 ## Next action items
-1. Aprire il preview e provare cliccando sulle macro-aree del quadrante
-2. Provare l'Archivista (chip "Consigliami Keeper", "Mostra MACROSS")
-3. Scaricare lo ZIP dal bottone in basso a sinistra ed eseguirlo in locale su iMac
-   (basta aprire `index.html`, oppure `python3 -m http.server` nella cartella)
+1. Apri il preview, scrivi qualcosa al Overseer Marina (Barca)
+2. Seleziona 1-2 messaggi cliccandoli, clicca "⊕ Crea progetto parallelo"
+3. Crea "Elica" → vedi la finestra popout aprirsi, trascinala, ridimensionala, minimizzala
+4. Clicca `apri ↗` accanto a MACROSS nel right-dock per aprire il quadrante popout
+5. Prova "stato", "agenti", "macross" nella chat
+6. Scarica lo ZIP dal bottone in basso a sinistra e provalo in locale

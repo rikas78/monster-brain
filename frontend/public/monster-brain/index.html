@@ -3,180 +3,251 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Monster Brain · Quadrante Keeper / Macross</title>
+  <title>SIM IS REAL · Workspace multi-agente</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app">
-    <!-- Topbar -->
+    <!-- ============== TOPBAR ============== -->
     <header class="topbar" data-testid="topbar">
       <div class="brand">
-        <div class="brand-dot"></div>
+        <div class="brand-mark">◼</div>
         <div class="brand-text">
-          <div class="brand-title">MONSTER · BRAIN</div>
-          <div class="brand-sub">Quadrante Keeper / Macross</div>
+          <div class="brand-name">SIM IS REAL</div>
+          <div class="brand-sub">multi-agent workspace</div>
         </div>
       </div>
+
+      <div class="project-switcher" data-testid="project-switcher">
+        <span class="ps-label">PROJECT</span>
+        <button id="project-pill" class="project-pill" data-testid="project-pill">
+          <span class="pp-dot" id="pp-dot"></span>
+          <span class="pp-name" id="pp-name">Barca</span>
+          <span class="pp-arrow">▾</span>
+        </button>
+        <div class="project-menu hidden" id="project-menu" data-testid="project-menu"></div>
+      </div>
+
+      <div class="breadcrumb" id="breadcrumb" data-testid="breadcrumb">
+        <span class="bc-root">Workspace</span>
+        <span class="bc-sep">·</span>
+        <span class="bc-current" id="bc-current">Barca</span>
+      </div>
+
       <div class="topbar-actions">
-        <div class="selected-context" id="selected-context" data-testid="selected-context">
-          <span class="ctx-label">Contesto:</span>
-          <span class="ctx-value" id="ctx-macro">—</span>
-          <span class="ctx-sep">/</span>
-          <span class="ctx-value" id="ctx-sub">—</span>
-        </div>
-        <button id="theme-toggle" class="btn-ghost" data-testid="theme-toggle" title="Cambia tema">
-          <span class="theme-icon">◐</span>
-          <span class="theme-label">Tema</span>
+        <button class="btn-ghost" id="theme-toggle" data-testid="theme-toggle" title="Cambia tema">
+          <span>◐</span> Tema
         </button>
       </div>
     </header>
 
-    <div class="layout">
-      <!-- Barra sinistra Keeper -->
-      <aside class="keeper-sidebar" data-testid="keeper-sidebar">
-        <div class="sidebar-section">
-          <h2 class="sidebar-title">KEEPER</h2>
-          <div class="sidebar-hint">Selezionali per comporre il MACROSS</div>
-        </div>
-        <div id="keeper-list" class="keeper-list" data-testid="keeper-list">
-          <!-- Popolata da JS -->
-        </div>
+    <!-- ============== WORKSPACE ============== -->
+    <div class="workspace">
 
-        <div class="sidebar-section sub-section">
-          <h2 class="sidebar-title">SOTTO-AREE</h2>
-          <div class="sidebar-hint" id="sub-hint">Seleziona una macro-area</div>
-        </div>
-        <div id="subarea-list" class="subarea-list" data-testid="subarea-list">
-          <!-- Popolato da JS al click su una macro-area -->
-        </div>
+      <!-- LEFT RAIL -->
+      <aside class="left-rail" data-testid="left-rail">
+        <section class="rail-section">
+          <div class="rail-head">
+            <h3>PROJECTS</h3>
+            <button class="rail-mini-btn" id="new-project-btn" data-testid="new-project-btn" title="Nuovo progetto">+</button>
+          </div>
+          <ul class="proj-list" id="projects-list" data-testid="projects-list"></ul>
+        </section>
 
-        <div class="legend">
-          <div class="legend-row"><span class="legend-dot suggested"></span>Consigliato</div>
-          <div class="legend-row"><span class="legend-dot selected"></span>Selezionato</div>
-          <div class="legend-row"><span class="legend-dot neutral"></span>Neutro</div>
-        </div>
+        <section class="rail-section">
+          <div class="rail-head">
+            <h3>SOTTO-PROGETTI</h3>
+            <span class="rail-count" id="subs-count">0</span>
+          </div>
+          <ul class="proj-list" id="subprojects-list" data-testid="subprojects-list">
+            <li class="empty-hint">Seleziona messaggi e clicca <b>"⊕ Crea progetto parallelo"</b></li>
+          </ul>
+        </section>
+
+        <section class="rail-section">
+          <div class="rail-head"><h3>LIBRARY</h3></div>
+          <ul class="proj-list lib-list">
+            <li><span class="li-ico">▸</span>Docs</li>
+            <li><span class="li-ico">▸</span>Files</li>
+            <li><span class="li-ico">▸</span>Artefatti</li>
+          </ul>
+        </section>
       </aside>
 
-      <!-- Quadrante centrale -->
-      <main class="main-panel">
-        <div class="quadrant-container" data-testid="quadrant-container">
-          <svg id="quadrant" viewBox="-30 -10 560 520" preserveAspectRatio="xMidYMid meet">
-            <defs>
-              <radialGradient id="centerGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="var(--center-grad-1)" />
-                <stop offset="100%" stop-color="var(--center-grad-2)" />
-              </radialGradient>
-              <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="2.4" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
-              <filter id="strongGlow" x="-80%" y="-80%" width="260%" height="260%">
-                <feGaussianBlur stdDeviation="5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
-            </defs>
-
-            <!-- Background rings -->
-            <g id="rings">
-              <circle cx="250" cy="250" r="60"  class="ring ring-1" />
-              <circle cx="250" cy="250" r="110" class="ring ring-2" />
-              <circle cx="250" cy="250" r="160" class="ring ring-3" />
-              <circle cx="250" cy="250" r="200" class="ring ring-4" />
-            </g>
-
-            <!-- Spokes (radial lines) -->
-            <g id="spokes"></g>
-
-            <!-- Macro-area sectors (interactive) -->
-            <g id="sectors"></g>
-
-            <!-- Power polygon -->
-            <polygon id="power-polygon" points="" class="power-polygon"></polygon>
-
-            <!-- Power vertices (small dots on the polygon) -->
-            <g id="power-vertices"></g>
-
-            <!-- Macro labels -->
-            <g id="macro-labels"></g>
-
-            <!-- Centro MACROSS -->
-            <circle cx="250" cy="250" r="70" class="circle-center" fill="url(#centerGrad)" />
-            <text id="macross-code" x="250" y="232" class="macross-text" data-testid="macross-code">MACROSS-A2-AO</text>
-            <text id="macross-power" x="250" y="252" class="macross-subtext" data-testid="macross-power">Potenza: 80</text>
-            <text id="module-x-state" x="250" y="270" class="macross-subtext" data-testid="module-x-state">Modulo X: OFF</text>
-
-            <!-- Slot Keeper nel centro (in diagonale per non sovrapporsi al testo) -->
-            <g id="macross-slots">
-              <circle cx="208" cy="218" r="8" class="slot-circle" data-slot="0" />
-              <circle cx="292" cy="218" r="8" class="slot-circle" data-slot="1" />
-              <circle cx="208" cy="288" r="8" class="slot-circle" data-slot="2" />
-              <circle cx="292" cy="288" r="8" class="slot-circle" data-slot="3" />
-            </g>
-
-            <!-- Segnale Modulo X (triangolo giallo + glow ciano) -->
-            <g id="module-x-warning" class="module-x-warning hidden" data-testid="module-x-warning">
-              <polygon points="250,118 238,140 262,140" class="mx-tri" />
-              <text x="250" y="135" class="mx-bang">!</text>
-            </g>
-          </svg>
-
-          <!-- Footer info under quadrant -->
-          <div class="quadrant-footer">
-            <div class="qf-item">
-              <div class="qf-label">SELEZIONATI</div>
-              <div class="qf-value" id="qf-selected" data-testid="qf-selected">0 / 4</div>
+      <!-- MAIN CHAT — l'area più importante -->
+      <main class="main-chat" data-testid="main-chat">
+        <div class="chat-ribbon" id="chat-ribbon" data-testid="chat-ribbon">
+          <div class="cr-left">
+            <div class="cr-avatar" id="cr-avatar">B</div>
+            <div class="cr-info">
+              <div class="cr-title">OVERSEER · <span id="cr-name">BARCA</span></div>
+              <div class="cr-status">
+                <span class="dot-live"></span>
+                <span id="cr-status-text">online · risposte simulate</span>
+              </div>
             </div>
-            <div class="qf-item">
-              <div class="qf-label">POTENZA MEDIA</div>
-              <div class="qf-bar"><div class="qf-bar-fill" id="qf-bar-fill"></div></div>
-            </div>
-            <div class="qf-item">
-              <div class="qf-label">MODULO X</div>
-              <div class="qf-value" id="qf-modulex" data-testid="qf-modulex">OFF</div>
-            </div>
+          </div>
+          <div class="cr-right">
+            <button class="cr-btn" id="cr-clear" data-testid="cr-clear" title="Pulisci chat">⌫</button>
+          </div>
+        </div>
+
+        <div class="chat-scroll" id="chat-scroll" data-testid="chat-scroll">
+          <!-- messaggi popolati da JS -->
+        </div>
+
+        <div class="selection-bar hidden" id="selection-bar" data-testid="selection-bar">
+          <span class="sel-info"><strong id="sel-count">0</strong> messaggi selezionati</span>
+          <button id="btn-create-parallel" class="btn-primary" data-testid="btn-create-parallel">⊕ Crea progetto parallelo da selezione</button>
+          <button id="btn-clear-sel" class="btn-ghost">deseleziona</button>
+        </div>
+
+        <div class="chat-input-wrap">
+          <textarea id="chat-input-text" rows="1" placeholder="Scrivi al Overseer BARCA…" data-testid="chat-input-text" autocomplete="off"></textarea>
+          <div class="chat-input-actions">
+            <span class="ci-hint">⏎ invia · ⇧⏎ a capo</span>
+            <button id="chat-send" class="btn-primary" data-testid="chat-send">Invia ▶</button>
           </div>
         </div>
       </main>
 
-      <!-- Pannello Archivista (chat) -->
-      <aside class="archivista-panel" id="archivista-panel" data-testid="archivista-panel">
-        <div class="archivista-header" id="archivista-header">
-          <div class="archivista-title">
-            <span class="ah-dot"></span>
-            <span>Archivista</span>
+      <!-- RIGHT DOCK -->
+      <aside class="right-dock" data-testid="right-dock">
+
+        <section class="dock-card" data-testid="dock-macross">
+          <header class="dock-head">
+            <span class="dh-title">◇ MACROSS</span>
+            <button class="dock-btn" id="open-macross" data-testid="open-macross">apri ↗</button>
+          </header>
+          <div class="card-body macross-mini">
+            <div class="mm-code" id="mm-code">MACROSS-A2-AO</div>
+            <div class="mm-row">
+              <span class="mm-label">Potenza</span>
+              <span class="mm-val" id="mm-power">80</span>
+            </div>
+            <div class="mm-bar"><div class="mm-bar-fill" id="mm-bar-fill"></div></div>
+            <div class="mm-row">
+              <span class="mm-label">Modulo X</span>
+              <span class="mm-val" id="mm-modx">OFF</span>
+            </div>
           </div>
-          <div class="archivista-controls">
-            <button id="archivista-popout" class="ic-btn" data-testid="archivista-popout" title="Modalità flottante">⇱</button>
-            <button id="archivista-toggle" class="ic-btn" data-testid="archivista-toggle" title="Riduci">–</button>
+        </section>
+
+        <section class="dock-card">
+          <header class="dock-head">
+            <span class="dh-title">◇ AGENTS ATTIVI</span>
+          </header>
+          <div class="card-body agents-grid" id="agents-grid" data-testid="agents-grid">
+            <!-- popolato da JS -->
           </div>
-        </div>
-        <div id="archivista-chat" class="archivista-chat" data-testid="archivista-chat">
-          <!-- Messaggi chat -->
-        </div>
-        <div class="archivista-quick">
-          <button class="quick-chip" data-quick="suggerisci">Consigliami Keeper</button>
-          <button class="quick-chip" data-quick="macross">Mostra MACROSS</button>
-          <button class="quick-chip" data-quick="aiuto">Aiuto</button>
-        </div>
-        <div class="archivista-input">
-          <input id="archivista-input-text" type="text" placeholder="Chiedi all'Archivista..." data-testid="archivista-input-text" autocomplete="off" />
-          <button id="archivista-send" data-testid="archivista-send">Invia</button>
-        </div>
-        <!-- Maniglia di resize (visibile solo in modalità popout) -->
-        <div class="resize-handle" id="resize-handle"></div>
+        </section>
+
+        <section class="dock-card">
+          <header class="dock-head">
+            <span class="dh-title">◇ SOTTO-PROGETTI</span>
+            <span class="rail-count" id="dock-subs-count">0</span>
+          </header>
+          <div class="card-body" id="dock-subs" data-testid="dock-subs">
+            <div class="empty-hint">— nessuno —</div>
+          </div>
+        </section>
+
+        <section class="dock-card">
+          <header class="dock-head"><span class="dh-title">◇ ARTEFATTI</span></header>
+          <div class="card-body artifacts-body">
+            <div class="artifact-row">📁 <span id="artifact-folder">chat-folder</span></div>
+            <code class="artifact-path">/Users/…/monster-brain/artefatti</code>
+            <div class="artifact-hint">creato da <code>createChatFolder.js</code></div>
+          </div>
+        </section>
       </aside>
+
     </div>
+
+    <!-- ============== TASKBAR (finestre minimizzate) ============== -->
+    <footer class="taskbar" id="taskbar" data-testid="taskbar">
+      <div class="tb-label">FINESTRE</div>
+      <div class="tb-items" id="tb-items">
+        <span class="tb-empty">— nessuna finestra aperta —</span>
+      </div>
+    </footer>
+
+    <!-- ============== WINDOWS LAYER (popout flottanti) ============== -->
+    <div id="windows-layer"></div>
+
+    <!-- ============== MODAL: nuovo progetto parallelo ============== -->
+    <div class="modal-backdrop hidden" id="modal-backdrop" data-testid="modal-backdrop">
+      <div class="modal" id="parallel-modal">
+        <header class="modal-head">
+          <h2>Nuovo progetto parallelo</h2>
+          <button class="modal-close" id="parallel-cancel-x" data-testid="parallel-cancel-x">✕</button>
+        </header>
+
+        <div class="modal-body">
+          <div class="form-row">
+            <label>Nome del sotto-progetto</label>
+            <input id="parallel-name" type="text" value="Elica" data-testid="parallel-name"/>
+          </div>
+
+          <div class="form-row">
+            <label>Colore identificativo</label>
+            <div class="color-picker" id="parallel-colors" data-testid="parallel-colors"></div>
+          </div>
+
+          <div class="form-row">
+            <label>Overseer</label>
+            <input id="parallel-overseer" type="text" value="Tecnico" data-testid="parallel-overseer"/>
+          </div>
+
+          <div class="modal-summary" data-testid="parallel-summary">
+            <span class="ms-icon">⤴</span>
+            Verranno importati <strong id="parallel-import-count">0</strong>
+            messaggi da <b id="parallel-from">Barca</b>.
+          </div>
+        </div>
+
+        <footer class="modal-actions">
+          <button id="parallel-cancel" class="btn-ghost" data-testid="parallel-cancel">Annulla</button>
+          <button id="parallel-create" class="btn-primary" data-testid="parallel-create">Crea finestra parallela</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ============== MODAL: nuovo progetto principale ============== -->
+    <div class="modal-backdrop hidden" id="new-proj-backdrop" data-testid="new-proj-backdrop">
+      <div class="modal" id="new-proj-modal">
+        <header class="modal-head">
+          <h2>Nuovo progetto</h2>
+          <button class="modal-close" id="new-proj-cancel-x">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="form-row">
+            <label>Nome del progetto</label>
+            <input id="new-proj-name" type="text" placeholder="es. Cantiere Navale" data-testid="new-proj-name"/>
+          </div>
+          <div class="form-row">
+            <label>Colore</label>
+            <div class="color-picker" id="new-proj-colors"></div>
+          </div>
+          <div class="form-row">
+            <label>Overseer</label>
+            <input id="new-proj-overseer" type="text" placeholder="es. Capomastro"/>
+          </div>
+        </div>
+        <footer class="modal-actions">
+          <button id="new-proj-cancel" class="btn-ghost">Annulla</button>
+          <button id="new-proj-create" class="btn-primary" data-testid="new-proj-create">Crea progetto</button>
+        </footer>
+      </div>
+    </div>
+
   </div>
 
+  <script src="overseer.js"></script>
+  <script src="macross.js"></script>
   <script src="archivista.js"></script>
   <script src="app.js"></script>
 </body>
