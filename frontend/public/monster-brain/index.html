@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monster Brain · Quadrante Keeper / Macross</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Topbar -->
+    <header class="topbar" data-testid="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div class="brand-text">
+          <div class="brand-title">MONSTER · BRAIN</div>
+          <div class="brand-sub">Quadrante Keeper / Macross</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="selected-context" id="selected-context" data-testid="selected-context">
+          <span class="ctx-label">Contesto:</span>
+          <span class="ctx-value" id="ctx-macro">—</span>
+          <span class="ctx-sep">/</span>
+          <span class="ctx-value" id="ctx-sub">—</span>
+        </div>
+        <button id="theme-toggle" class="btn-ghost" data-testid="theme-toggle" title="Cambia tema">
+          <span class="theme-icon">◐</span>
+          <span class="theme-label">Tema</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Barra sinistra Keeper -->
+      <aside class="keeper-sidebar" data-testid="keeper-sidebar">
+        <div class="sidebar-section">
+          <h2 class="sidebar-title">KEEPER</h2>
+          <div class="sidebar-hint">Selezionali per comporre il MACROSS</div>
+        </div>
+        <div id="keeper-list" class="keeper-list" data-testid="keeper-list">
+          <!-- Popolata da JS -->
+        </div>
+
+        <div class="sidebar-section sub-section">
+          <h2 class="sidebar-title">SOTTO-AREE</h2>
+          <div class="sidebar-hint" id="sub-hint">Seleziona una macro-area</div>
+        </div>
+        <div id="subarea-list" class="subarea-list" data-testid="subarea-list">
+          <!-- Popolato da JS al click su una macro-area -->
+        </div>
+
+        <div class="legend">
+          <div class="legend-row"><span class="legend-dot suggested"></span>Consigliato</div>
+          <div class="legend-row"><span class="legend-dot selected"></span>Selezionato</div>
+          <div class="legend-row"><span class="legend-dot neutral"></span>Neutro</div>
+        </div>
+      </aside>
+
+      <!-- Quadrante centrale -->
+      <main class="main-panel">
+        <div class="quadrant-container" data-testid="quadrant-container">
+          <svg id="quadrant" viewBox="-30 -10 560 520" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="centerGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="var(--center-grad-1)" />
+                <stop offset="100%" stop-color="var(--center-grad-2)" />
+              </radialGradient>
+              <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2.4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+              <filter id="strongGlow" x="-80%" y="-80%" width="260%" height="260%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Background rings -->
+            <g id="rings">
+              <circle cx="250" cy="250" r="60"  class="ring ring-1" />
+              <circle cx="250" cy="250" r="110" class="ring ring-2" />
+              <circle cx="250" cy="250" r="160" class="ring ring-3" />
+              <circle cx="250" cy="250" r="200" class="ring ring-4" />
+            </g>
+
+            <!-- Spokes (radial lines) -->
+            <g id="spokes"></g>
+
+            <!-- Macro-area sectors (interactive) -->
+            <g id="sectors"></g>
+
+            <!-- Power polygon -->
+            <polygon id="power-polygon" points="" class="power-polygon"></polygon>
+
+            <!-- Power vertices (small dots on the polygon) -->
+            <g id="power-vertices"></g>
+
+            <!-- Macro labels -->
+            <g id="macro-labels"></g>
+
+            <!-- Centro MACROSS -->
+            <circle cx="250" cy="250" r="70" class="circle-center" fill="url(#centerGrad)" />
+            <text id="macross-code" x="250" y="232" class="macross-text" data-testid="macross-code">MACROSS-A2-AO</text>
+            <text id="macross-power" x="250" y="252" class="macross-subtext" data-testid="macross-power">Potenza: 80</text>
+            <text id="module-x-state" x="250" y="270" class="macross-subtext" data-testid="module-x-state">Modulo X: OFF</text>
+
+            <!-- Slot Keeper nel centro (in diagonale per non sovrapporsi al testo) -->
+            <g id="macross-slots">
+              <circle cx="208" cy="218" r="8" class="slot-circle" data-slot="0" />
+              <circle cx="292" cy="218" r="8" class="slot-circle" data-slot="1" />
+              <circle cx="208" cy="288" r="8" class="slot-circle" data-slot="2" />
+              <circle cx="292" cy="288" r="8" class="slot-circle" data-slot="3" />
+            </g>
+
+            <!-- Segnale Modulo X (triangolo giallo + glow ciano) -->
+            <g id="module-x-warning" class="module-x-warning hidden" data-testid="module-x-warning">
+              <polygon points="250,118 238,140 262,140" class="mx-tri" />
+              <text x="250" y="135" class="mx-bang">!</text>
+            </g>
+          </svg>
+
+          <!-- Footer info under quadrant -->
+          <div class="quadrant-footer">
+            <div class="qf-item">
+              <div class="qf-label">SELEZIONATI</div>
+              <div class="qf-value" id="qf-selected" data-testid="qf-selected">0 / 4</div>
+            </div>
+            <div class="qf-item">
+              <div class="qf-label">POTENZA MEDIA</div>
+              <div class="qf-bar"><div class="qf-bar-fill" id="qf-bar-fill"></div></div>
+            </div>
+            <div class="qf-item">
+              <div class="qf-label">MODULO X</div>
+              <div class="qf-value" id="qf-modulex" data-testid="qf-modulex">OFF</div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Pannello Archivista (chat) -->
+      <aside class="archivista-panel" id="archivista-panel" data-testid="archivista-panel">
+        <div class="archivista-header" id="archivista-header">
+          <div class="archivista-title">
+            <span class="ah-dot"></span>
+            <span>Archivista</span>
+          </div>
+          <div class="archivista-controls">
+            <button id="archivista-popout" class="ic-btn" data-testid="archivista-popout" title="Modalità flottante">⇱</button>
+            <button id="archivista-toggle" class="ic-btn" data-testid="archivista-toggle" title="Riduci">–</button>
+          </div>
+        </div>
+        <div id="archivista-chat" class="archivista-chat" data-testid="archivista-chat">
+          <!-- Messaggi chat -->
+        </div>
+        <div class="archivista-quick">
+          <button class="quick-chip" data-quick="suggerisci">Consigliami Keeper</button>
+          <button class="quick-chip" data-quick="macross">Mostra MACROSS</button>
+          <button class="quick-chip" data-quick="aiuto">Aiuto</button>
+        </div>
+        <div class="archivista-input">
+          <input id="archivista-input-text" type="text" placeholder="Chiedi all'Archivista..." data-testid="archivista-input-text" autocomplete="off" />
+          <button id="archivista-send" data-testid="archivista-send">Invia</button>
+        </div>
+        <!-- Maniglia di resize (visibile solo in modalità popout) -->
+        <div class="resize-handle" id="resize-handle"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="archivista.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

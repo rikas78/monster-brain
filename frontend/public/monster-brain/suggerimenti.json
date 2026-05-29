@@ -1,0 +1,44 @@
+{
+  "macroAreas": [
+    "Strategia",
+    "Analisi",
+    "Documenti",
+    "Supporto legale",
+    "Organizzazione",
+    "Innovazione",
+    "Creatività",
+    "Musica",
+    "Video",
+    "Presentazioni",
+    "Marketing",
+    "Comunicazione"
+  ],
+  "subAreas": {
+    "Strategia": ["Vision", "Roadmap", "Pivot", "Posizionamento"],
+    "Analisi": ["Dati", "Tendenze", "KPI", "Benchmark"],
+    "Documenti": ["Presentazioni", "Report", "Manuali", "Sintesi"],
+    "Supporto legale": ["Interpretazione", "Clausole", "Sintesi contratti", "Chiarezza comunicativa"],
+    "Organizzazione": ["Pianificazione", "Workflow", "Priorità", "Risorse"],
+    "Innovazione": ["Prototipi", "R&D", "Tecnologia", "Nuovi modelli"],
+    "Creatività": ["Logo", "Branding", "Naming", "Concept Art"],
+    "Musica": ["Composizione", "Testi", "Arrangiamento", "Analisi musicale"],
+    "Video": ["Montaggio", "Color Correction", "Storyboard", "Motion Graphics"],
+    "Presentazioni": ["Slide", "Pitch", "Storytelling", "Demo"],
+    "Marketing": ["Copywriting", "Strategia Marketing", "Social Media", "Funnel"],
+    "Comunicazione": ["Email", "Annunci", "Discorsi", "Pitch"]
+  },
+  "macroKeeperAffinity": {
+    "Strategia":        { "A": 0.9, "O": 0.7, "C": 0.8, "G": 0.5, "S": 0.4, "W": 0.3, "E": 0.3 },
+    "Analisi":          { "A": 1.0, "O": 0.8, "C": 0.7, "G": 0.4, "S": 0.3, "W": 0.2, "E": 0.2 },
+    "Documenti":        { "A": 0.7, "O": 0.9, "C": 0.6, "E": 0.5, "G": 0.4, "S": 0.3, "W": 0.2 },
+    "Supporto legale":  { "C": 0.95, "O": 0.85, "A": 0.8, "E": 0.6, "G": 0.3, "S": 0.2, "W": 0.1 },
+    "Organizzazione":   { "O": 1.0, "C": 0.8, "A": 0.7, "G": 0.6, "E": 0.4, "S": 0.3, "W": 0.2 },
+    "Innovazione":      { "S": 0.95, "W": 0.9, "A": 0.7, "G": 0.6, "C": 0.5, "E": 0.4, "O": 0.4 },
+    "Creatività":       { "S": 1.0, "W": 0.9, "E": 0.6, "G": 0.5, "C": 0.4, "A": 0.3, "O": 0.3 },
+    "Musica":           { "S": 0.9, "W": 0.7, "E": 0.8, "G": 0.6, "C": 0.5, "A": 0.5, "O": 0.4 },
+    "Video":            { "S": 0.9, "W": 0.7, "O": 0.7, "E": 0.6, "G": 0.5, "A": 0.5, "C": 0.4 },
+    "Presentazioni":    { "O": 0.85, "E": 0.85, "S": 0.7, "A": 0.6, "C": 0.6, "G": 0.4, "W": 0.3 },
+    "Marketing":        { "E": 0.9, "S": 0.85, "A": 0.8, "G": 0.7, "W": 0.5, "C": 0.4, "O": 0.5 },
+    "Comunicazione":    { "E": 1.0, "C": 0.7, "S": 0.6, "A": 0.5, "O": 0.5, "G": 0.4, "W": 0.3 }
+  }
+}

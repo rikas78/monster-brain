@@ -1,0 +1,58 @@
+{
+  "A": {
+    "id": "A",
+    "name": "Analytica",
+    "colorVar": "--keeper-analytica",
+    "role": "Analisi, logica, dati",
+    "traits": ["analisi", "ricerca", "dati", "verifica", "kpi"],
+    "power": 92
+  },
+  "O": {
+    "id": "O",
+    "name": "Orderly",
+    "colorVar": "--keeper-orderly",
+    "role": "Ordine, struttura, processi",
+    "traits": ["ordine", "struttura", "checklist", "procedura", "compliance"],
+    "power": 88
+  },
+  "S": {
+    "id": "S",
+    "name": "Spark",
+    "colorVar": "--keeper-spark",
+    "role": "Idee, energia, intuizione",
+    "traits": ["idee", "intuizione", "energia", "ispirazione", "concept"],
+    "power": 84
+  },
+  "W": {
+    "id": "W",
+    "name": "Wildshift",
+    "colorVar": "--keeper-wildshift",
+    "role": "Disruption, creatività radicale",
+    "traits": ["disruption", "creativita", "azzardo", "rottura", "wildcard"],
+    "power": 80
+  },
+  "G": {
+    "id": "G",
+    "name": "Growflow",
+    "colorVar": "--keeper-growflow",
+    "role": "Crescita, espansione, continuità",
+    "traits": ["crescita", "espansione", "scalabilita", "flusso", "miglioramento"],
+    "power": 86
+  },
+  "C": {
+    "id": "C",
+    "name": "Calmmind",
+    "colorVar": "--keeper-calmmind",
+    "role": "Calma, focus, lucidità",
+    "traits": ["calma", "focus", "lucidita", "decisione", "equilibrio"],
+    "power": 90
+  },
+  "E": {
+    "id": "E",
+    "name": "Empathos",
+    "colorVar": "--keeper-empathos",
+    "role": "Empatia, comunicazione, relazione",
+    "traits": ["empatia", "comunicazione", "tono", "relazione", "storytelling"],
+    "power": 87
+  }
+}

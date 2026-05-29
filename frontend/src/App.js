@@ -1,54 +1,66 @@
 import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
+/**
+ * Monster Brain · React shell
+ * Il progetto è 100% frontend statico (HTML/CSS/JS vanilla).
+ * Questa shell React serve unicamente a mostrarlo nel preview Emergent
+ * tramite un iframe a tutto schermo, mantenendo intatta la struttura
+ * dei file originali (vedi /public/monster-brain/).
+ *
+ * Per l'esecuzione locale su iMac, basta aprire /public/monster-brain/index.html
+ * (anche servendo la cartella con `python3 -m http.server`).
+ */
+function App() {
   useEffect(() => {
-    helloWorldApi();
+    document.title = "Monster Brain · Quadrante Keeper / Macross";
   }, []);
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div
+      data-testid="monster-brain-shell"
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "#02030a",
+        overflow: "hidden",
+      }}
+    >
+      <iframe
+        data-testid="monster-brain-iframe"
+        title="Monster Brain"
+        src="/monster-brain/index.html"
+        style={{
+          width: "100%",
+          height: "100%",
+          border: "0",
+          display: "block",
+        }}
+        allow="clipboard-read; clipboard-write"
+      />
+      <a
+        data-testid="download-zip-link"
+        href="/monster-brain.zip"
+        download="monster-brain.zip"
+        style={{
+          position: "fixed",
+          left: 16,
+          bottom: 16,
+          padding: "8px 14px",
+          background: "rgba(11, 17, 32, 0.85)",
+          color: "#f3f4f6",
+          fontFamily: "'JetBrains Mono', monospace",
+          fontSize: 11,
+          letterSpacing: "0.12em",
+          border: "1px solid rgba(58, 123, 255, 0.6)",
+          borderRadius: 999,
+          textDecoration: "none",
+          backdropFilter: "blur(10px)",
+          boxShadow: "0 0 20px rgba(58, 123, 255, 0.35)",
+          zIndex: 9999,
+        }}
+      >
+        ⬇ SCARICA ZIP
+      </a>
     </div>
   );
 }

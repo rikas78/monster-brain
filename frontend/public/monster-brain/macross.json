@@ -1,0 +1,74 @@
+{
+  "Strategia": {
+    "Vision": "MACROSS-A2-AC",
+    "Roadmap": "MACROSS-O2-OA",
+    "Pivot": "MACROSS-W2-WS",
+    "Posizionamento": "MACROSS-A2-AE"
+  },
+  "Analisi": {
+    "Dati": "MACROSS-A3-AOC",
+    "Tendenze": "MACROSS-A2-AG",
+    "KPI": "MACROSS-A2-AO",
+    "Benchmark": "MACROSS-A2-AO"
+  },
+  "Documenti": {
+    "Presentazioni": "MACROSS-O2-OC",
+    "Report": "MACROSS-A2-AO",
+    "Manuali": "MACROSS-O2-OA",
+    "Sintesi": "MACROSS-A2-AC"
+  },
+  "Supporto legale": {
+    "Interpretazione": "MACROSS-C2-CA",
+    "Clausole": "MACROSS-O2-OC",
+    "Sintesi contratti": "MACROSS-A2-AC",
+    "Chiarezza comunicativa": "MACROSS-E2-EC"
+  },
+  "Organizzazione": {
+    "Pianificazione": "MACROSS-O2-OA",
+    "Workflow": "MACROSS-O2-OG",
+    "Priorità": "MACROSS-O2-OC",
+    "Risorse": "MACROSS-O3-OAG"
+  },
+  "Innovazione": {
+    "Prototipi": "MACROSS-S2-SW",
+    "R&D": "MACROSS-A2-AS",
+    "Tecnologia": "MACROSS-A2-AS",
+    "Nuovi modelli": "MACROSS-W2-WS"
+  },
+  "Creatività": {
+    "Logo": "MACROSS-S2-SW",
+    "Branding": "MACROSS-S3-SGW",
+    "Naming": "MACROSS-S2-SW",
+    "Concept Art": "MACROSS-S3-SGW"
+  },
+  "Musica": {
+    "Composizione": "MACROSS-S2-SW",
+    "Testi": "MACROSS-S2-SE",
+    "Arrangiamento": "MACROSS-G2-GS",
+    "Analisi musicale": "MACROSS-A2-AO"
+  },
+  "Video": {
+    "Montaggio": "MACROSS-S2-SW",
+    "Color Correction": "MACROSS-O2-OC",
+    "Storyboard": "MACROSS-S2-SW",
+    "Motion Graphics": "MACROSS-S3-SGW"
+  },
+  "Presentazioni": {
+    "Slide": "MACROSS-O2-OC",
+    "Pitch": "MACROSS-E2-EC",
+    "Storytelling": "MACROSS-E2-ES",
+    "Demo": "MACROSS-S2-SO"
+  },
+  "Marketing": {
+    "Copywriting": "MACROSS-E2-EC",
+    "Strategia Marketing": "MACROSS-A2-AG",
+    "Social Media": "MACROSS-S2-SE",
+    "Funnel": "MACROSS-A2-AO"
+  },
+  "Comunicazione": {
+    "Email": "MACROSS-E2-EC",
+    "Annunci": "MACROSS-E2-ES",
+    "Discorsi": "MACROSS-E2-EC",
+    "Pitch": "MACROSS-E2-ES"
+  }
+}
