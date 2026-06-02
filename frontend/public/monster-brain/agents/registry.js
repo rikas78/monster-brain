@@ -38,6 +38,7 @@ class AgentRegistry {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = AgentRegistry;
   module.exports.AgentRegistry = AgentRegistry;
+  module.exports.agentsRegistry = new AgentRegistry();
 }
 if (typeof window !== 'undefined') {
   window.AgentRegistry = AgentRegistry;
