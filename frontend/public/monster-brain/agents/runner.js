@@ -463,7 +463,16 @@ class AgentRunner {
   async run(agent, payload, options = {}) {
     if (options !== null && typeof options !== 'object') options = {};
 
-    if (typeof agent === 'string' && this._registry) agent = this._registry.get(agent);
+    if (typeof agent === 'string' && this._registry) {
+      const id = agent.toLowerCase();
+      const list = this._registry.list();
+
+      agent =
+        this._registry.get(agent) ||
+        list.find(k => k.id?.toLowerCase() === id) ||
+        list.find(k => k.name?.toLowerCase() === id) ||
+        null;
+    }
 
     // ---- 1. Validazione agente ----
     const agentCheck = AgentRunner.validateAgent(agent);
