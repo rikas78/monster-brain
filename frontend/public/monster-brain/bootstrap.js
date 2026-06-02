@@ -30,6 +30,7 @@ import './keepers/Empathos.js'
 const memory = new MemoryEngine()
 const logs = new LogsEngine()
 const runner = new AgentRunner()
+runner._registry = agentsRegistry
 const tasks = new TasksEngine({ runner })
 const routing = new RoutingEngine({ runner, registry: agentsRegistry })
 const overseer = new OverseerEngine({ registry: agentsRegistry, runner })
