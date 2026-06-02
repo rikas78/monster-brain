@@ -179,8 +179,8 @@ class AgentRunner {
    */
   static validateAgent(agent) {
     const errors = [];
-    if (!AgentRunner._isPlainObject(agent)) {
-      errors.push('Agent must be a plain object');
+    if (!agent || typeof agent !== 'object' || Array.isArray(agent)) {
+      errors.push('Agent must be an object');
       return { ok: false, errors };
     }
     if (typeof agent.id !== 'string' || agent.id.trim() === '') {
@@ -462,6 +462,31 @@ class AgentRunner {
    */
   async run(agent, payload, options = {}) {
     if (options !== null && typeof options !== 'object') options = {};
+
+    if (typeof agent === 'string') {
+      let _reg = null;
+      try {
+        if (typeof require === 'function') {
+          const _mod = require('./registry.js');
+          _reg = (_mod && _mod.agentsRegistry) || null;
+        }
+      } catch (_) { /* registry not available */ }
+      if (!_reg && typeof globalThis !== 'undefined') {
+        _reg = (globalThis.MB && globalThis.MB.registry) || globalThis.agentsRegistry || null;
+      }
+      if (_reg) {
+        const direct = (typeof _reg.get === 'function') ? _reg.get(agent) : null;
+        if (direct) {
+          agent = direct;
+        } else if (typeof _reg.list === 'function') {
+          const all = _reg.list();
+          const needle = agent.toLowerCase();
+          const byId   = all.find(k => k && typeof k.id === 'string' && k.id.toLowerCase() === needle);
+          const byName = all.find(k => k && typeof k.name === 'string' && k.name.toLowerCase() === needle);
+          agent = byId || byName || agent;
+        }
+      }
+    }
 
     // ---- 1. Validazione agente ----
     const agentCheck = AgentRunner.validateAgent(agent);
