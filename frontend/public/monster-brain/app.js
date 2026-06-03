@@ -1,11 +1,50 @@
 /* =====================================================
    SIM IS REAL · app.js
-   Orchestratore principale:
-   - State (projects, windows, activeProject)
-   - Rendering UI (sidebar, dock, chat principale)
-   - Window Manager (drag, resize, minimize, z-order)
-   - Modal "nuovo progetto parallelo"
    ===================================================== */
+
+// ---- UIAdapter loader (dynamic import, no HTML changes needed) ----
+window._UIAdapter = null;
+window._UIAdapterReady = (async () => {
+  if (typeof globalThis.global === 'undefined') globalThis.global = globalThis;
+  try {
+    const mod = await import('./ui-adapter.js');
+    window._UIAdapter = mod.UIAdapter;
+    console.log('[MB] UIAdapter loaded — runtime active. Keepers:', mod.UIAdapter.getRegistry().map(k => k.id).join(','));
+  } catch (e) {
+    console.warn('[MB] UIAdapter load failed — fallback to simulated Overseer:', e && e.message);
+  }
+})();
+
+function formatOverseerReply(ov) {
+  if (!ov) return '...';
+  if (!ov.ok) {
+    return `⚠️ Errore runtime: <code>${(ov.error && ov.error.kind) || 'unknown'}</code> — ${escapeHtml((ov.error && ov.error.message) || '')}`;
+  }
+  const r0 = ov.results && ov.results[0];
+  if (!r0) return 'Nessun Keeper ha risposto.';
+  const out = (r0.result && r0.result.data && r0.result.data.data) || (r0.result && r0.result.data) || {};
+  const action = out.action || 'risposta';
+  let body = '';
+  if (Array.isArray(out.ideas)) {
+    body = '<ul>' + out.ideas.map(i => `<li>${escapeHtml(String(i))}</li>`).join('') + '</ul>';
+  } else if (out.summary) {
+    body = escapeHtml(out.summary);
+  } else if (out.reframed) {
+    body = escapeHtml(out.reframed);
+  } else if (Array.isArray(out.checklist)) {
+    body = '<ul>' + out.checklist.map(c => `<li>${escapeHtml(c.item || '')}</li>`).join('') + '</ul>';
+  } else if (Array.isArray(out.projection)) {
+    body = '<ul>' + out.projection.map(p => `<li>step ${p.step}: <b>${p.value}</b></li>`).join('') + '</ul>';
+  } else if (Array.isArray(out.ranked)) {
+    body = '<ul>' + out.ranked.slice(0,3).map(r => `<li>${escapeHtml(typeof r.option === 'string' ? r.option : JSON.stringify(r.option))} (focus ${r.focusScore})</li>`).join('') + '</ul>';
+  } else if (out.variations) {
+    body = '<ul>' + Object.entries(out.variations).map(([k,v]) => `<li><b>${k}</b>: ${escapeHtml(String(v))}</li>`).join('') + '</ul>';
+  } else {
+    body = '<pre style="font-size:11px;white-space:pre-wrap">' + escapeHtml(JSON.stringify(out, null, 2)) + '</pre>';
+  }
+  const candidates = (ov.candidates || []).slice(0, 3).map(c => `<code class="macross-code">${c.id}:${c.score}</code>`).join(' ');
+  return `<b>${escapeHtml(r0.keeperName || r0.keeperId)}</b> · <i>${escapeHtml(action)}</i> · score <b>${r0.score}</b><br>${body}<div style="font-size:10px;color:var(--muted);margin-top:6px">candidati: ${candidates}</div>`;
+}
 
 // ============== STATE ==============
 const PROJECT_COLORS = [
@@ -449,7 +488,7 @@ function updateSelectionBar() {
 }
 
 // ============== CHAT INTERACTION ==============
-function sendChatMessage() {
+async function sendChatMessage() {
   const input = document.getElementById("chat-input-text");
   const text = input.value.trim();
   if (!text) return;
@@ -459,13 +498,21 @@ function sendChatMessage() {
   input.style.height = "auto";
   renderChat();
 
-  // Risposta Overseer (simulato)
-  setTimeout(() => {
-    const reply = window.Overseer.reply(text, p);
-    p.messages.push({ id: uid("msg"), role: "overseer", text: reply, ts: nowISO() });
-    renderChat();
-    saveState();
-  }, 420);
+  await window._UIAdapterReady;
+  let reply;
+  if (window._UIAdapter) {
+    try {
+      const ov = await window._UIAdapter.runOverseer(text);
+      reply = formatOverseerReply(ov);
+    } catch (e) {
+      reply = `⚠️ Runtime error: ${escapeHtml(e.message || String(e))}`;
+    }
+  } else {
+    reply = (window.Overseer && window.Overseer.reply) ? window.Overseer.reply(text, p) : '…';
+  }
+  p.messages.push({ id: uid("msg"), role: "overseer", text: reply, ts: nowISO() });
+  renderChat();
+  saveState();
 }
 
 function clearActiveProjectChat() {
@@ -769,18 +816,27 @@ function buildSubProjectWindow(w) {
 
   const send = el.querySelector('[data-act="send"]');
   const ta = el.querySelector("textarea");
-  function doSend() {
+  async function doSend() {
     const text = ta.value.trim();
     if (!text) return;
     proj.messages.push({ id: uid("msg"), role: "user", text: escapeHtml(text), ts: nowISO() });
     ta.value = "";
     renderWindows();
-    setTimeout(() => {
-      const reply = window.Overseer.reply(text, proj);
-      proj.messages.push({ id: uid("msg"), role: "overseer", text: reply, ts: nowISO() });
-      renderWindows();
-      saveState();
-    }, 380);
+    await window._UIAdapterReady;
+    let reply;
+    if (window._UIAdapter) {
+      try {
+        const ov = await window._UIAdapter.runOverseer(text);
+        reply = formatOverseerReply(ov);
+      } catch (e) {
+        reply = `⚠️ Runtime error: ${escapeHtml(e.message || String(e))}`;
+      }
+    } else {
+      reply = (window.Overseer && window.Overseer.reply) ? window.Overseer.reply(text, proj) : '…';
+    }
+    proj.messages.push({ id: uid("msg"), role: "overseer", text: reply, ts: nowISO() });
+    renderWindows();
+    saveState();
   }
   send.addEventListener("click", doSend);
   ta.addEventListener("keydown", (e) => {
