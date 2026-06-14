@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant User
+    participant UI (Emergent)
+    participant UIAdapter
+    participant Bridge
+    participant Archivist
+    participant OverseerEngine
+    participant Runner
+    participant Keeper/Evoker
+
+    User->>UI (Emergent): scrive/parla
+    UI (Emergent)->>UIAdapter: runOverseer(text)
+    UIAdapter->>Bridge: overseer(text)
+    Bridge->>Archivist: (non qui, ma direttamente)
+    Note over Bridge,Archivist: Bridge.overseer() chiama MB.overseer.handle()
+    Bridge->>OverseerEngine: handle(text)
+    OverseerEngine->>Runner: run(agentId, {message})
+    Runner->>Keeper/Evoker: esegue logica
+    Keeper/Evoker-->>Runner: output
+    Runner-->>OverseerEngine: risultato
+    OverseerEngine-->>Bridge: output
+    Bridge-->>UIAdapter: risposta
+    UIAdapter-->>UI (Emergent): mostra e legge voce
