@@ -17,6 +17,11 @@ window._UIAdapterReady = (async () => {
 
 function formatOverseerReply(ov) {
   if (!ov) return '...';
+  if (typeof ov === 'string') {
+    return escapeHtml(ov)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\n/g, '<br>');
+  }
   if (!ov.ok) {
     return `⚠️ Errore runtime: <code>${(ov.error && ov.error.kind) || 'unknown'}</code> — ${escapeHtml((ov.error && ov.error.message) || '')}`;
   }
