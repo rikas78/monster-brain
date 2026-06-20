@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,9 +6,12 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
+
+from emergentintegrations.llm.chat import LlmChat, UserMessage
+from agents_prompts import get_prompt
 
 
 ROOT_DIR = Path(__file__).parent
@@ -18,6 +21,8 @@ load_dotenv(ROOT_DIR / '.env')
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+
+EMERGENT_LLM_KEY = os.environ['EMERGENT_LLM_KEY']
 
 # Create the main app without a prefix
 app = FastAPI()
@@ -65,6 +70,59 @@ async def get_status_checks():
             check['timestamp'] = datetime.fromisoformat(check['timestamp'])
     
     return status_checks
+
+
+# ====================================================================
+# LLM endpoint — Gemini 3 Flash via Emergent LLM Key
+# ====================================================================
+
+class AgentChatRequest(BaseModel):
+    agent_id: str = Field(..., description="ID dell'agente (analytica, spark, overseer, ecc.)")
+    message: str = Field(..., description="Messaggio dell'utente o input pipeline")
+    session_id: Optional[str] = Field(default=None, description="ID sessione, usato per tracciare la conversazione")
+    project_name: Optional[str] = Field(default=None, description="Nome progetto (es. Barca), aggiunto come contesto")
+
+class AgentChatResponse(BaseModel):
+    agent_id: str
+    output: str
+    session_id: str
+    ts: str
+
+@api_router.post("/agent/chat", response_model=AgentChatResponse)
+async def agent_chat(req: AgentChatRequest):
+    """Chiama un agente (Keeper/Evoker/Overseer) tramite Gemini 3 Flash."""
+    session_id = req.session_id or str(uuid.uuid4())
+    system_prompt = get_prompt(req.agent_id)
+    if req.project_name:
+        system_prompt += f"\n\nContesto: l'utente sta lavorando sul progetto **{req.project_name}**."
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=session_id,
+            system_message=system_prompt,
+        ).with_model("gemini", "gemini-3-flash-preview")
+
+        user_msg = UserMessage(text=req.message)
+        # Usiamo send_message (non-stream) per semplicità: l'output è breve.
+        result = await chat.send_message(user_msg)
+        text = result if isinstance(result, str) else str(result)
+    except Exception as e:
+        logging.exception("LLM call failed")
+        raise HTTPException(status_code=500, detail=f"LLM error: {e}")
+
+    return AgentChatResponse(
+        agent_id=req.agent_id,
+        output=text,
+        session_id=session_id,
+        ts=datetime.now(timezone.utc).isoformat(),
+    )
+
+@api_router.get("/agent/health")
+async def agent_health():
+    """Health check per il sistema agenti."""
+    return {"status": "ok", "model": "gemini-3-flash-preview", "key_present": bool(EMERGENT_LLM_KEY)}
+
 
 # Include the router in the main app
 app.include_router(api_router)

@@ -133,6 +133,17 @@
               <span class="mm-label">Modulo X</span>
               <span class="mm-val" id="mm-modx">OFF</span>
             </div>
+            <div class="mm-compile">
+              <label class="mm-compile-label">Compila pipeline (es. <code>MACROSS-A-S-G</code>)</label>
+              <div class="mm-compile-row">
+                <input id="mm-compile-input" type="text" placeholder="MACROSS-A-S-G" data-testid="mm-compile-input" autocomplete="off" />
+                <button id="mm-compile-run" class="dock-btn dock-btn-primary" data-testid="mm-compile-run">▶ Esegui</button>
+              </div>
+              <div class="mm-compile-hint">A=Analytica · S=Spark · W=WildShift · G=GrowFlow · C=CalmMind · O=Orderly · E=Empathos</div>
+              <div id="mm-compile-input2-wrap" class="mm-compile-row">
+                <input id="mm-compile-input2" type="text" placeholder="Input opzionale (testo)…" data-testid="mm-compile-input2" autocomplete="off" />
+              </div>
+            </div>
           </div>
         </section>
 

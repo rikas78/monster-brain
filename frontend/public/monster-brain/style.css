@@ -735,6 +735,139 @@ body::before {
 }
 .mm-bar-fill.low { background: linear-gradient(90deg, var(--danger), var(--module-x)); }
 
+.mm-compile {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--panel-border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mm-compile-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  font-family: "JetBrains Mono", monospace;
+}
+.mm-compile-label code {
+  background: var(--panel-deep);
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: var(--accent);
+}
+.mm-compile-row {
+  display: flex;
+  gap: 6px;
+}
+.mm-compile-row input {
+  flex: 1;
+  background: var(--panel-deep);
+  border: 1px solid var(--panel-border-soft);
+  color: var(--fg);
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  outline: none;
+}
+.mm-compile-row input:focus { border-color: var(--accent); }
+.dock-btn.dock-btn-primary {
+  background: var(--accent);
+  color: #02030a;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.dock-btn.dock-btn-primary:hover {
+  background: var(--accent);
+  filter: brightness(1.1);
+}
+.mm-compile-hint {
+  font-size: 9px;
+  color: var(--muted);
+  font-family: "JetBrains Mono", monospace;
+  line-height: 1.4;
+}
+.mm-pipeline-result {
+  margin-top: 6px;
+  padding: 8px;
+  background: var(--panel-deep);
+  border-radius: 6px;
+  border: 1px solid var(--panel-border-soft);
+  font-size: 11px;
+  color: var(--fg-soft);
+  max-height: 220px;
+  overflow-y: auto;
+}
+.mm-pipeline-result .mp-step {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--panel-border-soft);
+}
+.mm-pipeline-result .mp-step:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.mm-pipeline-result .mp-agent {
+  font-family: "JetBrains Mono", monospace;
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  margin-bottom: 2px;
+}
+
+/* Mic button & TTS controls */
+.mb-mic-btn {
+  background: var(--accent);
+  color: #02030a;
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 160ms ease, transform 160ms ease;
+  margin-left: 6px;
+}
+.mb-mic-btn:hover { transform: scale(1.05); }
+.mb-mic-btn.recording {
+  background: var(--danger, #ff4444);
+  animation: mic-pulse 1.4s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.6); }
+  50% { box-shadow: 0 0 0 10px rgba(255, 68, 68, 0); }
+}
+.mb-tts-btn {
+  background: transparent;
+  border: 1px solid var(--panel-border-soft);
+  color: var(--fg-soft);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  cursor: pointer;
+  margin-left: 6px;
+  transition: all 160ms ease;
+}
+.mb-tts-btn:hover { border-color: var(--accent); color: var(--accent); }
+.mb-tts-btn.active { background: var(--accent); color: #02030a; border-color: var(--accent); }
+.mb-file-btn {
+  background: transparent;
+  border: 1px solid var(--panel-border-soft);
+  color: var(--fg-soft);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 6px;
+  transition: all 160ms ease;
+}
+.mb-file-btn:hover { border-color: var(--accent); color: var(--accent); }
+
 .agents-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));

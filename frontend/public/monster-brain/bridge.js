@@ -9,6 +9,7 @@ export const Bridge = {
   overseer: async (message) => MB.overseer.handle(message),
   run: async (id, payload) => MB.runner.run(id, payload),
   macross: async (code, payload) => MB.macross.execute(code, payload),
+  setProject: (name) => MB.runner.setProject(name),
   getRegistry: () => MB.registry.list(),
   getMemory: () => MB.memory.snapshot(),
   getLogs: () => MB.logs.list(),

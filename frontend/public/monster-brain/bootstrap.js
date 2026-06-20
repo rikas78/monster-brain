@@ -6,41 +6,51 @@ class Mem{constructor(){this.d={}} snapshot(){return{ts:Date.now(),data:this.d}}
 class Log{constructor(){this.l=[]} add(s,m,d){this.l.push({s,m,d,ts:Date.now()});Bus2.emit('log',{s,m})} list(){return this.l}}
 class Task{constructor(){this.t=[]} enqueue(t){this.t.push({...t,status:'pending',id:Date.now()});Bus2.emit('task',t)} list(){return this.t} async process(){return{processed:0}}}
 class Route{list(){return[]}}
+
 class Macross{
   async execute(c,p){
     Bus2.emit('macross',{c,p})
-    const parts=c.toUpperCase().replace('MACROSS-','').split('-')
+    const parts=String(c||'').toUpperCase().replace('MACROSS-','').split('-')
     const pipe=[]
     const map={A:'analytica',S:'spark',W:'wildshift',G:'growflow',C:'calmmind',O:'orderly',E:'empathos'}
     for(const part of parts)for(const ch of part)if(map[ch])pipe.push(map[ch])
-    let out=p
-    for(const step of pipe){const r=await runner.run(step,{input:out});out=r.output}
-    return{code:c,input:p,output:out,pipeline:pipe,ts:Date.now()}
+    if(!pipe.length) return {code:c,input:p,output:`⚠️ Codice MACROSS non valido: ${c}. Esempio: MACROSS-A-S-G`,pipeline:[],ts:Date.now()}
+    let out=p?.input||p?.message||''
+    const steps=[]
+    for(const step of pipe){
+      const r=await runner.run(step,{input:out,message:out})
+      out=r.output
+      steps.push({agent:step,output:r.output})
+    }
+    return{code:c,input:p,output:out,pipeline:pipe,steps,ts:Date.now()}
   }
 }
+
 class Overseer{
   async handle(m){
-    const l=m.toLowerCase()
+    const l=String(m||'').toLowerCase()
+    // Routing per parole chiave (IT + EN)
     const routes=[
-      {kw:['analysis','analyze','logic','data'],agent:'analytica'},
-      {kw:['create','idea','creative','invent'],agent:'spark'},
-      {kw:['order','structure','checklist','organize'],agent:'orderly'},
-      {kw:['improve','evolve','optimize'],agent:'growflow'},
-      {kw:['tone','empathy','communicate','message'],agent:'empathos'},
-      {kw:['simplify','clarify','focus'],agent:'calmmind'},
-      {kw:['twist','change','remix','transform'],agent:'wildshift'},
-      {kw:['cad','drawing','3d','blueprint'],agent:'evoker_cad'},
-      {kw:['video','footage','montage','storyboard'],agent:'evoker_media'},
-      {kw:['photo','image','retouch','composition'],agent:'evoker_photo'},
-      {kw:['audio','music','sound'],agent:'evoker_audio'},
-      {kw:['rover','raspberry','robot'],agent:'evoker_rover'}
+      {kw:['analizza','analisi','dato','dati','metrica','logica','correlaz','analysis','analyze','logic','data'],agent:'analytica'},
+      {kw:['idea','creativ','inventa','immagina','create','invent','brainstorm'],agent:'spark'},
+      {kw:['ordina','checklist','organizz','struttura','processo','order','structure','organize'],agent:'orderly'},
+      {kw:['migliora','evolvi','ottimizza','scala','improve','evolve','optimize','grow'],agent:'growflow'},
+      {kw:['empatia','sensibil','tono','umano','empathy','tone','communicate','message'],agent:'empathos'},
+      {kw:['semplifica','chiarisci','focus','sintetizza','simplify','clarify'],agent:'calmmind'},
+      {kw:['ribalta','inverti','remix','trasforma','twist','transform','remix'],agent:'wildshift'},
+      {kw:['cad','disegno tecnico','3d','blueprint','progetto meccanico','modello cad'],agent:'evoker_cad'},
+      {kw:['video','filmato','montaggio','storyboard','scena','footage'],agent:'evoker_media'},
+      {kw:['foto','fotografi','immagine','ritocco','composizione','retouch','photo'],agent:'evoker_photo'},
+      {kw:['audio','musica','suono','sound','bpm','traccia'],agent:'evoker_audio'},
+      {kw:['robot','rover','raspberry','pi ','missione','waypoint'],agent:'evoker_rover'},
     ]
-    let aid='spark'
+    let aid='overseer'
     for(const r of routes)if(r.kw.some(k=>l.includes(k))){aid=r.agent;break}
     const res=await runner.run(aid,{message:m})
     return res.output
   }
 }
+
 const runner=new AgentRunner()
 const overseer=new Overseer()
 const memory=new Mem()

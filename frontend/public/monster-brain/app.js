@@ -20,6 +20,9 @@ function formatOverseerReply(ov) {
   if (typeof ov === 'string') {
     return escapeHtml(ov)
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+      .replace(/_([^_\n]+)_/g, '<i>$1</i>')
+      .replace(/`([^`\n]+)`/g, '<code>$1</code>')
       .replace(/\n/g, '<br>');
   }
   if (!ov.ok) {
@@ -507,6 +510,7 @@ async function sendChatMessage() {
   let reply;
   if (window._UIAdapter) {
     try {
+      if (window._UIAdapter.setProject) window._UIAdapter.setProject(p.name);
       const ov = await window._UIAdapter.runOverseer(text);
       reply = formatOverseerReply(ov);
     } catch (e) {
@@ -831,6 +835,7 @@ function buildSubProjectWindow(w) {
     let reply;
     if (window._UIAdapter) {
       try {
+        if (window._UIAdapter.setProject) window._UIAdapter.setProject(proj.name);
         const ov = await window._UIAdapter.runOverseer(text);
         reply = formatOverseerReply(ov);
       } catch (e) {
