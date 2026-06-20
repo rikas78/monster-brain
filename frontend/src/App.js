@@ -35,7 +35,7 @@ function App() {
           border: "0",
           display: "block",
         }}
-        allow="clipboard-read; clipboard-write"
+        allow="clipboard-read; clipboard-write; microphone; autoplay"
       />
       <a
         data-testid="download-zip-link"
