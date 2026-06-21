@@ -167,6 +167,7 @@ function bootState() {
     macrossCode: "MACROSS-A2-AO",
     power: 80,
     messages: [],
+    sessionId: "barca-" + Date.now(),
   };
   state.projects.barca = barca;
   barca.messages.push({
@@ -205,6 +206,11 @@ function bindUI() {
   document.getElementById("new-proj-create").addEventListener("click", confirmNewProject);
 
   document.getElementById("open-macross").addEventListener("click", () => openMacrossWindow());
+
+  // Engine panel buttons
+  document.querySelectorAll('[data-engine]').forEach(btn => {
+    btn.addEventListener('click', () => openEngineWindow(btn.dataset.engine));
+  });
 
   document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
 
@@ -501,27 +507,56 @@ async function sendChatMessage() {
   const text = input.value.trim();
   if (!text) return;
   const p = getActiveProject();
+  if (!p.sessionId) p.sessionId = p.id + "-" + Date.now();
   p.messages.push({ id: uid("msg"), role: "user", text: escapeHtml(text), ts: nowISO() });
   input.value = "";
   input.style.height = "auto";
+
+  // Placeholder Overseer (streaming): mostra ⏳ subito e poi aggiorna token-by-token
+  const replyId = uid("msg");
+  const replyMsg = { id: replyId, role: "overseer", text: '<span class="streaming-cursor">⏳</span>', ts: nowISO(), streaming: true };
+  p.messages.push(replyMsg);
   renderChat();
 
   await window._UIAdapterReady;
-  let reply;
   if (window._UIAdapter) {
     try {
-      if (window._UIAdapter.setProject) window._UIAdapter.setProject(p.name);
-      const ov = await window._UIAdapter.runOverseer(text);
-      reply = formatOverseerReply(ov);
+      window._UIAdapter.setProject?.(p.name);
+      window._UIAdapter.setSession?.(p.sessionId);
+      const onChunk = (delta, full) => {
+        replyMsg.text = formatOverseerReply(full) + '<span class="streaming-cursor">▍</span>';
+        updateMessageInPlace(replyId, replyMsg.text);
+      };
+      const final = await (window._UIAdapter.streamOverseer
+        ? window._UIAdapter.streamOverseer(text, onChunk)
+        : window._UIAdapter.runOverseer(text));
+      const finalText = typeof final === 'string' ? final : (final?.output || '');
+      replyMsg.text = formatOverseerReply(finalText || '...');
+      replyMsg.streaming = false;
+      updateMessageInPlace(replyId, replyMsg.text);
     } catch (e) {
-      reply = `⚠️ Runtime error: ${escapeHtml(e.message || String(e))}`;
+      replyMsg.text = `⚠️ Runtime error: ${escapeHtml(e.message || String(e))}`;
+      replyMsg.streaming = false;
+      updateMessageInPlace(replyId, replyMsg.text);
     }
   } else {
-    reply = (window.Overseer && window.Overseer.reply) ? window.Overseer.reply(text, p) : '…';
+    replyMsg.text = (window.Overseer && window.Overseer.reply) ? window.Overseer.reply(text, p) : '…';
+    replyMsg.streaming = false;
+    updateMessageInPlace(replyId, replyMsg.text);
   }
-  p.messages.push({ id: uid("msg"), role: "overseer", text: reply, ts: nowISO() });
-  renderChat();
   saveState();
+}
+
+// Aggiorna SOLO il contenuto di un messaggio già renderizzato (no re-render totale)
+function updateMessageInPlace(msgId, html) {
+  const wrap = document.querySelector(`[data-msg-id="${msgId}"]`);
+  if (!wrap) { renderChat(); return; }
+  const content = wrap.querySelector('.cm-content') || wrap.querySelector('.fw-msg-content');
+  if (content) {
+    content.innerHTML = html;
+    const scroll = document.getElementById('chat-scroll');
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+  }
 }
 
 function clearActiveProjectChat() {
@@ -580,6 +615,7 @@ function confirmParallelCreate() {
     macrossCode: parent.macrossCode,
     power: parent.power,
     messages: [],
+    sessionId: id + "-" + Date.now(),
   };
 
   // Saluto Overseer
@@ -647,6 +683,7 @@ function confirmNewProject() {
     macrossCode: "MACROSS-A2-AO",
     power: 80,
     messages: [],
+    sessionId: id + "-" + Date.now(),
   };
   newProj.messages.push({
     id: uid("msg"), role: "overseer",
@@ -713,6 +750,32 @@ function openMacrossWindow() {
   saveState();
 }
 
+function openEngineWindow(tab = "memory") {
+  const id = "_engines";
+  let w = state.windows[id];
+  if (!w) {
+    w = {
+      id,
+      type: "engines",
+      projectId: state.activeProjectId,
+      x: 200, y: 90, w: 720, h: 540,
+      minimized: false, focused: true,
+      z: ++state.zCounter,
+      engineTab: tab,
+    };
+    state.windows[id] = w;
+  } else {
+    w.minimized = false;
+    w.focused = true;
+    w.engineTab = tab;
+    w.z = ++state.zCounter;
+  }
+  focusWindow(id);
+  renderWindows();
+  renderTaskbar();
+  saveState();
+}
+
 function focusWindow(id) {
   Object.values(state.windows).forEach(w => w.focused = false);
   if (state.windows[id]) {
@@ -761,6 +824,7 @@ function renderWindows() {
   ordered.forEach((w) => {
     if (w.type === "subproject") layer.appendChild(buildSubProjectWindow(w));
     else if (w.type === "macross") layer.appendChild(buildMacrossWindow(w));
+    else if (w.type === "engines") layer.appendChild(buildEngineWindow(w));
   });
 }
 
@@ -828,24 +892,41 @@ function buildSubProjectWindow(w) {
   async function doSend() {
     const text = ta.value.trim();
     if (!text) return;
+    if (!proj.sessionId) proj.sessionId = proj.id + "-" + Date.now();
     proj.messages.push({ id: uid("msg"), role: "user", text: escapeHtml(text), ts: nowISO() });
     ta.value = "";
+
+    const replyId = uid("msg");
+    const replyMsg = { id: replyId, role: "overseer", text: '<span class="streaming-cursor">⏳</span>', ts: nowISO(), streaming: true };
+    proj.messages.push(replyMsg);
     renderWindows();
+
     await window._UIAdapterReady;
-    let reply;
     if (window._UIAdapter) {
       try {
-        if (window._UIAdapter.setProject) window._UIAdapter.setProject(proj.name);
-        const ov = await window._UIAdapter.runOverseer(text);
-        reply = formatOverseerReply(ov);
+        window._UIAdapter.setProject?.(proj.name);
+        window._UIAdapter.setSession?.(proj.sessionId);
+        const onChunk = (delta, full) => {
+          replyMsg.text = formatOverseerReply(full) + '<span class="streaming-cursor">▍</span>';
+          updateMessageInPlace(replyId, replyMsg.text);
+        };
+        const final = await (window._UIAdapter.streamOverseer
+          ? window._UIAdapter.streamOverseer(text, onChunk)
+          : window._UIAdapter.runOverseer(text));
+        const finalText = typeof final === 'string' ? final : (final?.output || '');
+        replyMsg.text = formatOverseerReply(finalText || '...');
+        replyMsg.streaming = false;
+        updateMessageInPlace(replyId, replyMsg.text);
       } catch (e) {
-        reply = `⚠️ Runtime error: ${escapeHtml(e.message || String(e))}`;
+        replyMsg.text = `⚠️ Runtime error: ${escapeHtml(e.message || String(e))}`;
+        replyMsg.streaming = false;
+        updateMessageInPlace(replyId, replyMsg.text);
       }
     } else {
-      reply = (window.Overseer && window.Overseer.reply) ? window.Overseer.reply(text, proj) : '…';
+      replyMsg.text = (window.Overseer && window.Overseer.reply) ? window.Overseer.reply(text, proj) : '…';
+      replyMsg.streaming = false;
+      updateMessageInPlace(replyId, replyMsg.text);
     }
-    proj.messages.push({ id: uid("msg"), role: "overseer", text: reply, ts: nowISO() });
-    renderWindows();
     saveState();
   }
   send.addEventListener("click", doSend);
@@ -858,6 +939,21 @@ function buildSubProjectWindow(w) {
   // autoscroll body to bottom
   const body = el.querySelector(".fw-body");
   setTimeout(() => { body.scrollTop = body.scrollHeight; }, 0);
+  // Selezione messaggi cliccando le bubble (per "send to main" multi-select)
+  body.addEventListener("click", (e) => {
+    const bubble = e.target.closest(".fw-bubble");
+    if (!bubble) return;
+    const id = bubble.getAttribute("data-msg-id");
+    if (!id) return;
+    if (e.target.tagName === "A" || e.target.tagName === "CODE") return;
+    toggleMessageSelection(id);
+    // Aggiorna solo la checkbox visivamente
+    const cb = bubble.querySelector(".cm-checkbox");
+    if (cb) cb.textContent = state.selectedMessageIds.has(id) ? "✓" : "";
+    bubble.classList.toggle("selected", state.selectedMessageIds.has(id));
+    // Aggiorna anche la selection-bar nella main chat
+    updateSelectionBar();
+  });
   return el;
 }
 
@@ -866,11 +962,12 @@ function buildFloatMsg(m, proj) {
   const importedTag = m.importedFrom ? `<span class="cm-imported">⤴ ${escapeHtml(m.importedFrom)}</span>` : "";
   const metaHtml = (m.role === "overseer" || m.importedFrom) ? `<div class="cm-meta">${m.role === "overseer" ? escapeHtml(proj.overseer) : ""} ${importedTag}</div>` : "";
   const avatarHtml = `<div class="cm-avatar">${escapeHtml(avatar)}</div>`;
-  const bubbleHtml = `<div class="cm-bubble">${m.text}${metaHtml}</div>`;
+  const checkbox = m.role !== "system" ? `<span class="cm-checkbox">${state.selectedMessageIds.has(m.id) ? "✓" : ""}</span>` : "";
+  const bubbleHtml = `<div class="cm-bubble fw-bubble" data-msg-id="${m.id}">${checkbox}<div class="cm-content">${m.text}</div>${metaHtml}</div>`;
   if (m.role === "user") {
-    return `<div class="chat-msg user">${bubbleHtml}${avatarHtml}</div>`;
+    return `<div class="chat-msg user" data-msg-id="${m.id}">${bubbleHtml}${avatarHtml}</div>`;
   }
-  return `<div class="chat-msg ${m.role}">${avatarHtml}${bubbleHtml}</div>`;
+  return `<div class="chat-msg ${m.role}" data-msg-id="${m.id}">${avatarHtml}${bubbleHtml}</div>`;
 }
 
 function buildMacrossWindow(w) {
@@ -922,31 +1019,255 @@ function buildMacrossWindow(w) {
   return el;
 }
 
+// =====================================================
+// ENGINE WINDOW (Memory / Logs / Tasks / Routing)
+// =====================================================
+function buildEngineWindow(w) {
+  const tab = w.engineTab || "memory";
+  const el = document.createElement("div");
+  el.className = "floating-window engines-window" + (w.focused ? " focused" : "");
+  el.style.left = w.x + "px";
+  el.style.top = w.y + "px";
+  el.style.width = w.w + "px";
+  el.style.height = w.h + "px";
+  el.style.zIndex = w.z;
+  el.setAttribute("data-testid", "window-engines");
+
+  const tabs = [
+    { id: "memory",  label: "🧠 MEMORY"  },
+    { id: "logs",    label: "📜 LOGS"    },
+    { id: "tasks",   label: "✅ TASKS"   },
+    { id: "routing", label: "🔀 ROUTING" },
+  ];
+
+  el.innerHTML = `
+    <div class="fw-head">
+      <div class="fw-title">
+        <div class="fw-icon">⚙</div>
+        <div>
+          <div class="fw-name">RUNTIME ENGINES</div>
+          <div style="font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px">
+            stato interno SIM IS REAL
+          </div>
+        </div>
+      </div>
+      <div class="fw-controls">
+        <button class="fw-ctrl-btn" data-act="minimize">_</button>
+        <button class="fw-ctrl-btn" data-act="maximize">⤢</button>
+        <button class="fw-ctrl-btn danger" data-act="close">✕</button>
+      </div>
+    </div>
+    <div class="fw-body" style="display:flex;flex-direction:column;padding:0">
+      <div class="eng-tabs" data-testid="eng-tabs">
+        ${tabs.map(t => `<button class="eng-tab ${t.id === tab ? 'active' : ''}" data-tab="${t.id}" data-testid="eng-tab-${t.id}">${t.label}</button>`).join('')}
+      </div>
+      <div class="eng-content" id="eng-content-${w.id}" data-testid="eng-content"></div>
+    </div>
+    <div class="fw-resize"></div>`;
+
+  el.addEventListener("mousedown", () => focusWindow(w.id));
+  el.querySelector('[data-act="minimize"]').addEventListener("click", (e) => { e.stopPropagation(); minimizeWindow(w.id); });
+  el.querySelector('[data-act="maximize"]').addEventListener("click", (e) => { e.stopPropagation(); maximizeWindow(w.id); });
+  el.querySelector('[data-act="close"]').addEventListener("click", (e) => { e.stopPropagation(); closeWindow(w.id); });
+
+  el.querySelectorAll('.eng-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      w.engineTab = t.dataset.tab;
+      el.querySelectorAll('.eng-tab').forEach(x => x.classList.toggle('active', x.dataset.tab === w.engineTab));
+      renderEngineContent(el.querySelector(`#eng-content-${w.id}`), w.engineTab);
+    });
+  });
+
+  enableDrag(el, el.querySelector(".fw-head"), w);
+  enableResize(el, el.querySelector(".fw-resize"), w);
+
+  setTimeout(() => {
+    renderEngineContent(el.querySelector(`#eng-content-${w.id}`), tab);
+  }, 0);
+
+  return el;
+}
+
+function renderEngineContent(container, tab) {
+  if (!container || !window._UIAdapter) return;
+  if (tab === "memory")  renderEngineMemory(container);
+  else if (tab === "logs")    renderEngineLogs(container);
+  else if (tab === "tasks")   renderEngineTasks(container);
+  else if (tab === "routing") renderEngineRouting(container);
+}
+
+function renderEngineMemory(container) {
+  const snap = window._UIAdapter.getMemory() || { data: {} };
+  const entries = Object.entries(snap.data || {});
+  container.innerHTML = `
+    <div class="eng-toolbar">
+      <input id="mem-key" placeholder="chiave" data-testid="mem-key"/>
+      <input id="mem-val" placeholder="valore" data-testid="mem-val"/>
+      <button class="btn-primary" id="mem-add" data-testid="mem-add">+ Aggiungi</button>
+    </div>
+    <div data-testid="mem-list">
+      ${entries.length === 0
+        ? '<div class="eng-empty">— memoria vuota — aggiungi una chiave-valore qui sopra</div>'
+        : entries.map(([k, v]) => `
+            <div class="eng-row" data-mem-key="${escapeHtml(k)}">
+              <span class="er-severity info">KEY</span>
+              <span class="er-message"><b>${escapeHtml(k)}</b></span>
+              <span class="er-data">${escapeHtml(typeof v === 'string' ? v : JSON.stringify(v))}</span>
+              <button class="er-action" data-mem-del="${escapeHtml(k)}">🗑</button>
+            </div>`).join('')}
+    </div>`;
+  container.querySelector('#mem-add')?.addEventListener('click', () => {
+    const k = container.querySelector('#mem-key').value.trim();
+    const v = container.querySelector('#mem-val').value.trim();
+    if (!k) return;
+    window._UIAdapter.setMemory(k, v);
+    renderEngineMemory(container);
+  });
+  container.querySelectorAll('[data-mem-del]').forEach(b => {
+    b.addEventListener('click', () => {
+      window._UIAdapter.deleteMemory(b.dataset.memDel);
+      renderEngineMemory(container);
+    });
+  });
+}
+
+function renderEngineLogs(container) {
+  const logs = window._UIAdapter.getLogs() || [];
+  container.innerHTML = `
+    <div class="eng-toolbar">
+      <span style="color:var(--muted);font-size:10px">${logs.length} eventi</span>
+      <button class="dock-btn" id="logs-clear" data-testid="logs-clear">Pulisci</button>
+    </div>
+    <div data-testid="logs-list">
+      ${logs.length === 0
+        ? '<div class="eng-empty">— nessun evento — il runtime non ha ancora loggato nulla</div>'
+        : logs.slice(-200).reverse().map(l => `
+            <div class="eng-row">
+              <span class="er-time">${new Date(l.ts).toLocaleTimeString('it-IT')}</span>
+              <span class="er-severity ${escapeHtml(l.s || 'info')}">${escapeHtml(l.s || 'info')}</span>
+              <span class="er-message">${escapeHtml(l.m || '')}</span>
+              <span class="er-data">${l.d ? escapeHtml(JSON.stringify(l.d)) : ''}</span>
+            </div>`).join('')}
+    </div>`;
+  container.querySelector('#logs-clear')?.addEventListener('click', () => {
+    window._UIAdapter.clearLogs();
+    renderEngineLogs(container);
+  });
+}
+
+function renderEngineTasks(container) {
+  const tasks = window._UIAdapter.getTasks() || [];
+  container.innerHTML = `
+    <div class="eng-toolbar">
+      <input id="task-input" placeholder="Nuovo task… (descrizione)" data-testid="task-input"/>
+      <select id="task-prio" data-testid="task-prio">
+        <option value="low">bassa</option>
+        <option value="med" selected>media</option>
+        <option value="high">alta</option>
+      </select>
+      <button class="btn-primary" id="task-add" data-testid="task-add">+ Aggiungi</button>
+    </div>
+    <div data-testid="tasks-list">
+      ${tasks.length === 0
+        ? '<div class="eng-empty">— nessun task — aggiungine uno qui sopra</div>'
+        : tasks.map(t => `
+            <div class="eng-row">
+              <span class="eng-task-status ${t.status === 'done' ? 'done' : 'pending'}">${t.status || 'pending'}</span>
+              <span class="er-severity info">${escapeHtml(t.priority || 'med')}</span>
+              <span class="er-message">${escapeHtml(t.title || t.description || '(senza titolo)')}</span>
+              <span class="er-time">${new Date(t.createdAt || t.id).toLocaleTimeString('it-IT')}</span>
+              ${t.status !== 'done' ? `<button class="er-action" data-task-done="${t.id}">✓</button>` : ''}
+              <button class="er-action" data-task-del="${t.id}">🗑</button>
+            </div>`).join('')}
+    </div>`;
+  container.querySelector('#task-add')?.addEventListener('click', () => {
+    const title = container.querySelector('#task-input').value.trim();
+    const prio = container.querySelector('#task-prio').value;
+    if (!title) return;
+    window._UIAdapter.addTask({ title, priority: prio });
+    renderEngineTasks(container);
+  });
+  container.querySelectorAll('[data-task-done]').forEach(b => b.addEventListener('click', () => {
+    window._UIAdapter.completeTask(b.dataset.taskDone); renderEngineTasks(container);
+  }));
+  container.querySelectorAll('[data-task-del]').forEach(b => b.addEventListener('click', () => {
+    window._UIAdapter.removeTask(b.dataset.taskDel); renderEngineTasks(container);
+  }));
+}
+
+function renderEngineRouting(container) {
+  const rules = window._UIAdapter.getRoutes() || [];
+  container.innerHTML = `
+    <div class="eng-toolbar">
+      <input id="route-kw" placeholder="parole-chiave (separate da virgola)" data-testid="route-kw"/>
+      <select id="route-agent" data-testid="route-agent">
+        ${window._UIAdapter.getRegistry().filter(a => a.type === 'keeper' || a.type === 'evoker').map(a =>
+          `<option value="${a.id}">${a.name}</option>`).join('')}
+      </select>
+      <button class="btn-primary" id="route-add" data-testid="route-add">+ Aggiungi</button>
+    </div>
+    <div style="padding:8px 14px;color:var(--muted);font-size:10px;background:var(--panel-deep)">
+      Quando l'Overseer riceve un messaggio, scorre queste regole e instrada al primo Keeper/Evoker che matcha.
+    </div>
+    <div data-testid="routes-list">
+      ${rules.length === 0
+        ? `<div class="eng-empty">— nessuna regola — l'Overseer userà il default</div>`
+        : rules.map((r, idx) => `
+            <div class="eng-row">
+              <span class="er-severity info">#${idx + 1}</span>
+              <span class="er-message"><b>${escapeHtml(r.agent)}</b> ← ${(r.kw || []).map(k => `<code>${escapeHtml(k)}</code>`).join(', ')}</span>
+              <button class="er-action" data-route-del="${idx}">🗑</button>
+            </div>`).join('')}
+    </div>`;
+  container.querySelector('#route-add')?.addEventListener('click', () => {
+    const kw = container.querySelector('#route-kw').value.split(',').map(s => s.trim()).filter(Boolean);
+    const agent = container.querySelector('#route-agent').value;
+    if (!kw.length || !agent) return;
+    window._UIAdapter.addRoute({ kw, agent });
+    renderEngineRouting(container);
+  });
+  container.querySelectorAll('[data-route-del]').forEach(b => b.addEventListener('click', () => {
+    window._UIAdapter.removeRoute(parseInt(b.dataset.routeDel));
+    renderEngineRouting(container);
+  }));
+}
+
 function sendToMain(winId) {
   const proj = state.projects[winId];
   if (!proj || !proj.parentId) return;
   const parent = state.projects[proj.parentId];
   if (!parent) return;
 
-  // Per ora prendiamo l'ultimo messaggio overseer del sub-project (semplice)
-  const last = [...proj.messages].reverse().find(m => m.role === "overseer");
-  if (!last) {
-    alert("Nessun messaggio dell'Overseer da inviare.");
-    return;
+  // Trova i messaggi selezionati che appartengono a questo sub-progetto
+  const selectedInSub = proj.messages.filter(m => state.selectedMessageIds.has(m.id));
+
+  let toSend = selectedInSub;
+  if (toSend.length === 0) {
+    // Fallback: ultimo messaggio Overseer
+    const last = [...proj.messages].reverse().find(m => m.role === "overseer");
+    if (!last) { alert("Nessun messaggio dell'Overseer da inviare."); return; }
+    toSend = [last];
   }
+
+  // Riepilogo importazione
   parent.messages.push({
     id: uid("msg"),
     role: "system",
-    text: `⤴ contenuto importato da <b>${escapeHtml(proj.name)}</b>`,
+    text: `⤴ ${toSend.length} messaggi importati da <b>${escapeHtml(proj.name)}</b>`,
     ts: nowISO(),
   });
-  parent.messages.push({
-    id: uid("msg"),
-    role: "overseer",
-    text: last.text,
-    ts: nowISO(),
-    importedFrom: proj.name,
+  toSend.forEach(m => {
+    parent.messages.push({
+      id: uid("msg"),
+      role: m.role === "user" ? "user" : "overseer",
+      text: m.text,
+      ts: nowISO(),
+      importedFrom: proj.name,
+    });
   });
+
+  // Pulisci la selezione
+  toSend.forEach(m => state.selectedMessageIds.delete(m.id));
   state.activeProjectId = parent.id;
   renderAll();
 }
@@ -1016,7 +1337,9 @@ function renderTaskbar() {
     item.className = "tb-item" + (w.focused ? " focused" : "");
     item.style.setProperty("--current-color", proj.color);
     item.setAttribute("data-testid", `tb-${w.id}`);
-    const label = w.type === "macross" ? `◇ MACROSS · ${proj.name}` : `⊡ ${proj.name}`;
+    const label = w.type === "macross" ? `◇ MACROSS · ${proj.name}`
+      : w.type === "engines" ? `⚙ ENGINES`
+      : `⊡ ${proj.name}`;
     item.innerHTML = `
       <span class="tb-dot"></span>
       <span>${escapeHtml(label)}${w.minimized ? " (min)" : ""}</span>

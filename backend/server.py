@@ -1,8 +1,10 @@
 from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
+import json
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
@@ -10,7 +12,7 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
 
-from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
 from agents_prompts import get_prompt
 
 
@@ -92,19 +94,9 @@ class AgentChatResponse(BaseModel):
 async def agent_chat(req: AgentChatRequest):
     """Chiama un agente (Keeper/Evoker/Overseer) tramite Gemini 3 Flash."""
     session_id = req.session_id or str(uuid.uuid4())
-    system_prompt = get_prompt(req.agent_id)
-    if req.project_name:
-        system_prompt += f"\n\nContesto: l'utente sta lavorando sul progetto **{req.project_name}**."
-
     try:
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=session_id,
-            system_message=system_prompt,
-        ).with_model("gemini", "gemini-3-flash-preview")
-
+        chat = _build_chat(req.agent_id, session_id, req.project_name)
         user_msg = UserMessage(text=req.message)
-        # Usiamo send_message (non-stream) per semplicità: l'output è breve.
         result = await chat.send_message(user_msg)
         text = result if isinstance(result, str) else str(result)
     except Exception as e:
@@ -122,6 +114,43 @@ async def agent_chat(req: AgentChatRequest):
 async def agent_health():
     """Health check per il sistema agenti."""
     return {"status": "ok", "model": "gemini-3-flash-preview", "key_present": bool(EMERGENT_LLM_KEY)}
+
+
+def _build_chat(agent_id: str, session_id: str, project_name: Optional[str]) -> LlmChat:
+    sys_prompt = get_prompt(agent_id)
+    if project_name:
+        sys_prompt += f"\n\nContesto: l'utente sta lavorando sul progetto **{project_name}**."
+    return LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=session_id,
+        system_message=sys_prompt,
+    ).with_model("gemini", "gemini-3-flash-preview")
+
+
+@api_router.post("/agent/chat/stream")
+async def agent_chat_stream(req: AgentChatRequest):
+    """Versione streaming SSE — token-by-token per UX a basso silenzio."""
+    session_id = req.session_id or str(uuid.uuid4())
+
+    async def event_gen():
+        try:
+            chat = _build_chat(req.agent_id, session_id, req.project_name)
+            user_msg = UserMessage(text=req.message)
+            async for ev in chat.stream_message(user_msg):
+                if isinstance(ev, TextDelta):
+                    yield f"data: {json.dumps({'delta': ev.content})}\n\n"
+                elif isinstance(ev, StreamDone):
+                    break
+            yield f"data: {json.dumps({'done': True, 'session_id': session_id})}\n\n"
+        except Exception as e:
+            logging.exception("LLM stream failed")
+            yield f"data: {json.dumps({'error': str(e), 'session_id': session_id})}\n\n"
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"},
+    )
 
 
 # Include the router in the main app

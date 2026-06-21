@@ -868,6 +868,179 @@ body::before {
 }
 .mb-file-btn:hover { border-color: var(--accent); color: var(--accent); }
 
+/* Streaming cursor */
+.streaming-cursor {
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--accent);
+  animation: cursor-blink 0.9s steps(2) infinite;
+  font-weight: bold;
+}
+@keyframes cursor-blink {
+  0%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0; }
+}
+
+/* Sub-project bubble selection */
+.fw-bubble.selected {
+  background: var(--accent-soft) !important;
+  border: 1px solid var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.fw-bubble {
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.fw-bubble:hover .cm-checkbox {
+  opacity: 1;
+}
+.fw-bubble .cm-checkbox {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--panel-border-soft);
+  border-radius: 3px;
+  font-size: 10px;
+  background: var(--panel-deep);
+  color: var(--accent);
+  opacity: 0.35;
+  transition: opacity 160ms ease;
+}
+.fw-bubble.selected .cm-checkbox { opacity: 1; background: var(--accent); color: #02030a; }
+
+/* Engines dock button */
+.engines-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.engines-buttons .dock-btn {
+  padding: 8px 6px;
+  font-size: 10px;
+}
+.engines-buttons .dock-btn .eb-icon {
+  font-size: 14px;
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* Engine window */
+.engines-window .fw-body { padding: 0; }
+.eng-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--panel-border-soft);
+  background: var(--panel-deep);
+}
+.eng-tab {
+  padding: 10px 16px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  border-bottom: 2px solid transparent;
+  transition: all 160ms ease;
+}
+.eng-tab:hover { color: var(--fg); }
+.eng-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--panel);
+}
+.eng-content {
+  padding: 16px;
+  overflow-y: auto;
+  flex: 1;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+}
+.eng-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--panel-border-soft);
+}
+.eng-row:last-child { border-bottom: 0; }
+.eng-row .er-time {
+  color: var(--muted);
+  font-size: 10px;
+  min-width: 60px;
+}
+.eng-row .er-severity {
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  min-width: 48px;
+  text-align: center;
+}
+.eng-row .er-severity.info { background: rgba(58, 123, 255, 0.2); color: #6aa1ff; }
+.eng-row .er-severity.warn { background: rgba(255, 200, 0, 0.2); color: #ffd93a; }
+.eng-row .er-severity.error { background: rgba(255, 68, 68, 0.2); color: #ff6a6a; }
+.eng-row .er-severity.success { background: rgba(58, 255, 123, 0.2); color: #6aff9a; }
+.eng-row .er-message {
+  flex: 1;
+  color: var(--fg);
+  word-break: break-word;
+}
+.eng-row .er-data {
+  color: var(--muted);
+  font-size: 10px;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eng-row .er-action {
+  background: transparent;
+  border: 1px solid var(--panel-border-soft);
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 10px;
+}
+.eng-row .er-action:hover { border-color: var(--accent); color: var(--accent); }
+.eng-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-style: italic;
+}
+.eng-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--panel-border-soft);
+  background: var(--panel-deep);
+}
+.eng-toolbar input, .eng-toolbar select {
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--panel-border-soft);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  outline: none;
+}
+.eng-toolbar input:focus, .eng-toolbar select:focus { border-color: var(--accent); }
+.eng-toolbar input { flex: 1; min-width: 60px; }
+.eng-toolbar .btn-primary, .eng-toolbar .dock-btn { padding: 4px 12px; font-size: 11px; }
+.eng-task-status { padding: 1px 6px; border-radius: 3px; font-size: 9px; }
+.eng-task-status.pending { background: rgba(255, 200, 0, 0.2); color: #ffd93a; }
+.eng-task-status.done { background: rgba(58, 255, 123, 0.2); color: #6aff9a; }
+
 .agents-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));

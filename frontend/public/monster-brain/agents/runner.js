@@ -2,16 +2,13 @@ import { agentsRegistry } from './registry.js'
 
 /**
  * AgentRunner — chiama il backend FastAPI (/api/agent/chat) che usa Gemini 3 Flash
- * tramite la Emergent LLM Key. In assenza di backend (uso locale via python3 -m http.server)
- * effettua fallback su template offline così l'app resta utilizzabile.
+ * tramite la Emergent LLM Key. Supporta sia chiamate atomiche che streaming SSE
+ * token-by-token. Fallback su template offline se il backend non è raggiungibile.
  */
 
-// Backend URL: l'iframe è servito dallo stesso origin del backend in preview Emergent.
-// In locale (file:// o python -m http.server) non c'è backend → fallback offline.
 function getApiBase() {
   try {
     if (window.location.protocol === 'file:') return null
-    // L'iframe vive sullo stesso origin del React shell → /api è proxato a :8001
     return window.location.origin
   } catch { return null }
 }
@@ -46,6 +43,7 @@ export class AgentRunner {
   }
 
   setProject(name) { this.projectName = name }
+  setSession(id) { if (id) this.sessionId = id }
 
   getAgent(id) {
     const l = String(id || '').toLowerCase()
@@ -82,5 +80,76 @@ export class AgentRunner {
       output = fallbackFor(a.id, m)
     }
     return { agent: a.id, type: a.type, name: a.name, input: payload, output, ts: Date.now() }
+  }
+
+  /**
+   * Streaming SSE token-by-token.
+   * @param {string} id - agent id
+   * @param {object} payload - { message, input, sessionId? }
+   * @param {(delta:string, full:string)=>void} onChunk - callback per ogni delta
+   * @returns {Promise<{agent,output,ts}>}
+   */
+  async stream(id, payload = {}, onChunk) {
+    const a = this.getAgent(id)
+    if (!a) throw new Error(`Agent not found: ${id}`)
+    const m = payload.message || payload.input || ''
+    const sessionId = payload.sessionId || this.sessionId
+
+    if (!this.apiBase) {
+      const out = fallbackFor(a.id, m)
+      onChunk && onChunk(out, out)
+      return { agent: a.id, type: a.type, name: a.name, output: out, ts: Date.now() }
+    }
+
+    let full = ''
+    try {
+      const res = await fetch(`${this.apiBase}/api/agent/chat/stream`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          agent_id: a.id,
+          message: m,
+          session_id: sessionId,
+          project_name: this.projectName || undefined,
+        }),
+      })
+      if (!res.ok || !res.body) throw new Error(`stream-${res.status}`)
+
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder('utf-8')
+      let buffer = ''
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const events = buffer.split('\n\n')
+        buffer = events.pop()
+        for (const evt of events) {
+          const line = evt.split('\n').find(l => l.startsWith('data: '))
+          if (!line) continue
+          try {
+            const payload = JSON.parse(line.slice(6))
+            if (payload.delta) {
+              full += payload.delta
+              onChunk && onChunk(payload.delta, full)
+            } else if (payload.error) {
+              throw new Error('llm-error: ' + payload.error)
+            } else if (payload.done) {
+              // fine
+            }
+          } catch (parseErr) {
+            console.warn('[AgentRunner] sse parse:', parseErr.message)
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[AgentRunner] stream failed:', e.message)
+      if (!full) {
+        full = fallbackFor(a.id, m)
+        onChunk && onChunk(full, full)
+      }
+    }
+    return { agent: a.id, type: a.type, name: a.name, output: full, ts: Date.now() }
   }
 }

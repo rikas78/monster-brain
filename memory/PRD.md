@@ -1,9 +1,8 @@
-# SIM IS REAL · Multi-Agent Workspace
+# SIM IS REAL · Monster Brain — Multi-Agent Workspace
 
 ## Problem statement (originale, in italiano)
-Sistema AI multi-agente chiamato "SIM IS REAL".
-Workspace dove l'utente lavora su PROGETTI (es. "Barca") e può staccare
-SOTTO-PROGETTI paralleli (es. "Elica") che vivono in finestre separate ma collegate.
+Sistema AI multi-agente chiamato "SIM IS REAL". Workspace dove l'utente lavora su PROGETTI
+(es. "Barca") e può staccare SOTTO-PROGETTI paralleli (es. "Elica") in finestre separate ma collegate.
 
 Requisiti chiave:
 - Chat protagonista (lo spazio creativo deve essere il più grande)
@@ -13,147 +12,118 @@ Requisiti chiave:
 - Lista sotto-progetti laterale + nel right-dock
 - Awareness costante su quale Overseer sta parlando (5 segnali ridondanti)
 - Stile pulito, tecnico, leggibile, gerarchia chiara, multi-finestra senza caos
+- L'utente vuole poter scaricare lo ZIP e usare l'app in locale su iMac (`python3 -m http.server`)
+- **LLM vero** (non più mock) per Overseer + Keeper + Evoker, **costo contenuto**
+- Microfono per dettare (it-IT), TTS per leggere risposte, upload file (testo/codice)
+- Input per "compilare" un codice MACROSS-X-Y-Z e vedere la pipeline eseguita
 
 ## Stack & deployment
 - **Vanilla HTML/CSS/JS** in `/app/frontend/public/monster-brain/`
 - Persistenza in `localStorage` (key `sim-is-real-state-v1`)
-- Preview tramite shell React (iframe a tutto schermo)
-- ZIP scaricabile da `/monster-brain.zip` per uso locale su iMac
+- Preview tramite shell React (iframe a tutto schermo con `allow="microphone; autoplay"`)
+- ZIP scaricabile da `/monster-brain.zip` per uso locale (fallback offline se backend non raggiungibile)
+- **Backend FastAPI** (`/api/agent/chat`) usa Emergent LLM Key con `gemini-3-flash-preview` (basso costo)
 
-## File del progetto
+## Architettura
+
 ```
-monster-brain/
-├── index.html              # nuova struttura SIM IS REAL (topbar/workspace/taskbar)
-├── style.css               # tema dark+light, finestre flottanti, modals, dim
-├── app.js                  # orchestratore: state, projects, windows, render
-├── overseer.js             # logica risposte per progetto (template, simulate)
-├── macross.js              # widget quadrante MACROSS montabile in popout
-├── archivista.js           # shim retrocompatibilità (delega a Overseer)
-├── keepers.json            # 7 Keeper (A,O,S,W,G,C,E)
-├── macross.json            # codici MACROSS preimpostati per macro/sub
-├── suggerimenti.json       # subAreas + macroKeeperAffinity
-├── createChatFolder.js     # script Node locale (basePath INVARIATO)
-└── README_SUPER_PROMPT.txt # mantenuto come riferimento storico
-```
+/app/frontend/public/monster-brain/
+├── index.html              # UI completa (topbar, left rail, chat, right dock, taskbar)
+├── style.css               # Tema dark+light, finestre flottanti, mic/file/tts/macross styles
+├── app.js                  # Orchestratore UI (state, projects, windows, render)
+├── overseer.js             # (legacy) template per fallback offline
+├── macross.js              # Widget quadrante MACROSS popout
+├── archivista.js           # Shim retrocompatibilità
+├── ui-enhancer.js          # Mic + TTS + Upload file + MACROSS compile (vanilla IIFE)
+├── ui-adapter.js           # Espone `window._UIAdapter.{runOverseer,runKeeper,runMacross,setProject}`
+├── bridge.js               # Bridge tra UIAdapter e runtime MB
+├── bootstrap.js            # Runtime: Overseer router (IT+EN keywords), Macross executor, Mem/Log/Task/Route
+├── bus2.js                 # Event bus minimale
+├── agents/
+│   ├── registry.js         # 7 Keepers + 5 Evokers + meta (overseer, nexa, arkay, macross, archivist)
+│   └── runner.js           # AgentRunner → fetch /api/agent/chat (LLM reale) + fallback offline
+├── keepers/                # Definizioni keeper
+├── macross/                # (utility)
+├── memory/ tasks/ logs/ routing/ overseer/   # Sub-engines
+└── README_SUPER_PROMPT.txt # Riferimento originale
 
-## What's been implemented (29 Jan 2026)
-
-### Iterazione 1 — Monster Brain (Quadrante Keeper/Macross)
-- [x] Quadrante con poligono potenze reali, animazioni ease-out, sotto-aree
-- [x] Sistema suggerimento Keeper (glow/opacità), MACROSS dinamico, Modulo X
-- [x] Archivista chat con parser italiano, popout draggable+resizable
-- [x] Dark/light mode, theme persistito
-- [x] Tutti i nomi funzioni/variabili originali preservati
-
-### Iterazione 2 — Riequilibrio (chat più importante)
-- [x] Layout 240/1fr/440px: chat enorme, MACROSS più compatto
-- [x] Font/padding chat aumentati (13.5px, 10×14)
-
-### Iterazione 3 — SIM IS REAL (architettura multi-progetto, REWRITE)
-- [x] **State manager**: projects (main/sub), windows, activeProject, persistenza localStorage
-- [x] **Topbar**: SIM IS REAL brand + project pill (dot+nome+▾) + breadcrumb + theme
-- [x] **Project switcher menu** (cliccando la pill)
-- [x] **Left rail**: PROJECTS (main) + SOTTO-PROGETTI (sub del main attivo) + LIBRARY
-- [x] **Main chat (HUGE)**: ribbon Overseer (avatar+nome+status), bubble user/overseer/system,
-      avatars colorati, accent bar sinistro del colore-progetto
-- [x] **Selezione messaggi multi**: click su bubble → toggle, checkbox visibile su hover
-- [x] **Selection bar**: appare quando >=1 msg selezionato, con conteggio e CTA
-- [x] **Bottone "⊕ Crea progetto parallelo da selezione"** funzionante
-- [x] **Modal "Nuovo progetto parallelo"**: nome, color picker (7 colori), nome Overseer,
-      summary "N messaggi importati da X"
-- [x] **Modal "Nuovo progetto"** (root)
-- [x] **Right dock cards**: MACROSS mini (code/potenza/bar/modX) + AGENTS chips + SOTTO-PROGETTI list + ARTEFATTI
-- [x] **Floating Window Manager**:
-  - Drag (header) + Resize (handle bottom-right)
-  - Minimize → va in taskbar
-  - Maximize ↔ restore
-  - Close
-  - Click su finestra → porta in cima (z-order)
-  - Finestre non focused: `filter:brightness(.78)` + `opacity:.92` (dim)
-- [x] **Sub-project window**: chat completa con Overseer dedicato, badge "↗ linked: <parent>",
-      bottone "↩" per inviare al main, header colorato del progetto
-- [x] **MACROSS window**: popout con il quadrante completo (riusa la logica originale)
-- [x] **Taskbar in basso**: chip per ogni finestra (anche minimizzata), click = toggle focus/minimize
-- [x] **Awareness Overseer (5 segnali)**:
-  1. Colore di accento (project color) in topbar pill, chat ribbon, accent bar sinistro, bubble user, sidebar item attivo
-  2. Avatar lettera iniziale colorato in ogni messaggio
-  3. Nome esplicito "OVERSEER · BARCA" sempre visibile
-  4. Placeholder input "Scrivi al Overseer BARCA…"
-  5. Breadcrumb "Workspace · Barca" + status "Marina · principale"
-- [x] **Dim finestre non focused** per ridurre confusione visiva
-- [x] **Import messaggi**: i msg selezionati vengono copiati nel sub-project con badge "⤴ importato da Barca"
-- [x] **Send to main**: dal sub-project, click "↩" → manda l'ultimo msg Overseer al parent come system+overseer
-- [x] **Tutti i `data-testid`** sugli elementi interattivi
-
-## Architettura tecnica
-
-### State shape
-```js
-state = {
-  activeProjectId: "barca",
-  projects: {
-    [id]: {
-      id, name, color, overseer, icon,
-      type: "main"|"sub",
-      parentId, parentName,
-      keepers: ["A","O"], macrossCode, power,
-      messages: [{id, role:"user"|"overseer"|"system", text, ts, importedFrom?}]
-    }
-  },
-  windows: {
-    [winId]: { id, type:"subproject"|"macross", projectId, x,y,w,h, minimized, focused, z }
-  },
-  zCounter: 10,
-  selectedMessageIds: Set<id>,
-}
+/app/backend/
+├── server.py               # FastAPI + endpoint /api/agent/chat & /api/agent/health
+├── agents_prompts.py       # System prompts (italiano) per ogni agente
+└── .env                    # EMERGENT_LLM_KEY
 ```
 
-### Render pipeline
-`renderAll()` → applyActiveColor(CSS vars) + renderTopbar + renderLeftRail
-              + renderRightDock + renderChat + renderTaskbar + renderWindows + saveState()
+## What's been implemented
 
-### Window Manager
-- `enableDrag(el, handle, w)`: mousedown su handle (non sui pulsanti), updates `w.x/w.y`
-- `enableResize(el, handle, w)`: mousedown sul gripper bottom-right, updates `w.w/w.h`
-- `focusWindow(id)`: setta `focused=true` solo per id, incrementa zCounter
-- `minimize/maximize/close`: state mutation + re-render
+### Iterazione 1-3 (precedenti, 29 Jan 2026)
+- Quadrante Keeper/MACROSS, multi-finestra flottante, awareness Overseer, layout 240/1fr/440px
+- Selezione messaggi + crea progetto parallelo, taskbar minimizzazione, modali
 
-### Overseer (simulato)
-Router regex per comandi: `aiuto`, `stato`, `agenti`, `macross`, `consigliami keeper per X`,
-`parallelo: X`. Fallback: risposta generica con echo + suggerimento contestuale.
-Sostituibile in futuro con vero LLM (system prompt per ruolo).
+### Iterazione 4 (20 Jun 2026) — **LLM reale + UI enhancers** ✅
+- [x] Backend endpoint `POST /api/agent/chat` con Gemini 3 Flash via Emergent LLM Key
+- [x] 17 system prompt italiani (7 Keepers + 5 Evokers + 5 meta) in `agents_prompts.py`
+- [x] `runner.js` ora chiama backend; fallback offline ai template se backend assente
+- [x] Routing Overseer aggiornato con parole chiave IT (analizza, idea, ordina, migliora, empatia, semplifica, ribalta, cad, video, foto, audio, robot)
+- [x] Microfono 🎤 (Web Speech API, it-IT) con stato `recording` (animazione pulse)
+- [x] Upload file 📎 (txt/md/json/csv/codice) → invia content a Keeper Analytica
+- [x] TTS toggle 🔇/🔊 che legge automaticamente le risposte Overseer (italiano)
+- [x] Input MACROSS compile in right dock con esempio + hint codici (A/S/W/G/C/O/E)
+- [x] Pipeline result panel con step-by-step output di ogni Keeper
+- [x] Iframe React shell con `allow="microphone; autoplay"` per permessi browser
+- [x] ZIP refresh-ato con tutti i nuovi file
+- [x] Test backend (8/8 pytest) + frontend (e2e) tutti passati
+
+## Backend API
+
+### `GET /api/agent/health`
+```json
+{"status": "ok", "model": "gemini-3-flash-preview", "key_present": true}
+```
+
+### `POST /api/agent/chat`
+Request:
+```json
+{"agent_id": "analytica", "message": "Analizza i dati", "session_id": "...", "project_name": "Barca"}
+```
+Response:
+```json
+{"agent_id": "analytica", "output": "📊 **Analytica**\n...", "session_id": "...", "ts": "2026-06-20T..."}
+```
+
+Tutti gli `agent_id` validi: `analytica`, `spark`, `wildshift`, `growflow`, `empathos`, `calmmind`, `orderly`, `evoker_cad`, `evoker_media`, `evoker_photo`, `evoker_audio`, `evoker_rover`, `overseer`, `nexa`, `arkay`, `macross`, `archivist`.
+
+## Test status (20 Jun 2026)
+- Backend pytest: **8/8 OK** (`/app/backend/tests/test_agent_chat.py`)
+- Frontend e2e Playwright (iframe context): **tutti i flussi OK**
+- Console JS: **0 errori**
+- Tempi medi: chat ~4s, pipeline MACROSS 3 step ~17s
+
+## Backlog / future (P1-P2)
+
+### P1 (alto valore)
+- Memoria persistente cross-sessione (oggi `session_id` random per chat) — usare un id per progetto
+- Streaming token-by-token (oggi `send_message` non-stream → utente attende 4-8s di silenzio)
+- "Send to main" con selezione multipla dei messaggi del sub-project
+- Hotkey ⌘1/⌘2 per saltare tra progetti
+
+### P2 (medio)
+- Pannelli UI Memory / Logs / Tasks / Routing (i runtime engine esistono già lato JS)
+- Ricerca globale ⌘K nei progetti e messaggi
+- Export progetto + sub-progetti come bundle JSON / cartella artefatti
+- Drag-and-drop di un sub-project window verso il main per inviare contenuto
+- Rinomina/cancella progetto da sidebar (right-click)
+- Voce TTS premium (es. ElevenLabs italiana) come opzione
+
+### P3 (basso)
+- Modalità "agent debate" (più keeper rispondono in parallelo, l'overseer sintetizza)
+- Memory engine con embedding per richiamare contesti passati
 
 ## User personas
-1. **Progettista** (es. ingegnere navale) che lavora sul progetto principale e ha bisogno
-   di staccare moduli verticali (Elica, Interni, Motore) senza perdere il filo
-2. **Creativo/designer** che usa il workspace come "tavolo di lavoro" tecnico con più
-   thread paralleli
-3. **PM/strategist** che coordina Overseer differenti per area di expertise
+1. Progettista (ingegnere navale) → progetto principale + moduli verticali (Elica, Interni, Motore)
+2. Creativo/designer → workspace come tavolo di lavoro multi-thread
+3. PM/strategist → coordina Overseer per area di expertise
 
-## Test status
-Verificato a mano via screenshot Playwright (vedi `/tmp/sim_initial.png`, `/tmp/sim_parallel.png`):
-- Boot iniziale: progetto "Barca" caricato con Overseer Marina, greeting message visibile
-- Invio messaggi: utente + risposta Overseer simulata funzionanti
-- Selezione messaggi: bubble cliccabili, checkbox visibili, selection bar appare
-- Crea progetto parallelo: modal aperto, nome "Elica" inserito, color picker, conferma
-  → sub-project creato → finestra popout verde aperta → sidebar e dock aggiornati
-- Apertura MACROSS: popout con quadrante completo (label, polygon, slot, modulo X)
-- Multi-finestra: 2 popout sovrapposte, focused vs unfocused (dim) chiaramente distinti
-- Taskbar: 2 chip visibili (Elica + MACROSS) con dot colorato e ✕
-
-## Backlog / future ideas (non bloccanti)
-- P1: "Send to main" con dialog di selezione multipla dei messaggi (oggi prende l'ultimo)
-- P1: hotkey ⌘1/⌘2 per saltare tra progetti
-- P2: integrazione LLM vero (Claude/GPT/Gemini via Emergent LLM key) per Overseer per-ruolo
-- P2: ricerca globale ⌘K nei progetti e messaggi
-- P2: export progetto + sub-progetti come bundle JSON / cartella artefatti
-- P2: drag-and-drop di un sub-project window verso il main per inviarne contenuto
-- P3: rinomina/cancella progetto da sidebar (right-click)
-
-## Next action items
-1. Apri il preview, scrivi qualcosa al Overseer Marina (Barca)
-2. Seleziona 1-2 messaggi cliccandoli, clicca "⊕ Crea progetto parallelo"
-3. Crea "Elica" → vedi la finestra popout aprirsi, trascinala, ridimensionala, minimizzala
-4. Clicca `apri ↗` accanto a MACROSS nel right-dock per aprire il quadrante popout
-5. Prova "stato", "agenti", "macross" nella chat
-6. Scarica lo ZIP dal bottone in basso a sinistra e provalo in locale
+## Note operative
+- Costo LLM: Gemini 3 Flash è ~10x più economico di Sonnet/Pro; ogni messaggio = 1 chiamata, ogni MACROSS = N chiamate (N=lunghezza pipeline)
+- Se si vuole switchare modello, basta cambiare `.with_model(...)` in `server.py` agent_chat
+- Per ricaricare la chiave: `Profile → Universal Key → Add Balance`

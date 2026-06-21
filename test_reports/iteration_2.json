@@ -1,0 +1,54 @@
+{
+  "summary": "Tested 4 new features (streaming SSE, cross-session memory, engine UI panels, send-to-main multi-select). Streaming SSE backend + UI works perfectly (cursor visible, chunks streamed, completes). Engine panels (Memory/Logs/Tasks/Routing) all open, CRUD works, tabs activate correctly, 12 default routing rules confirmed, add/delete routing rules works. localStorage persistence verified (sessionId stable across reload). Cross-session memory FAILS at backend level (Gemini does not remember 'Aurora' on second call with same session_id). Main-chat message click-to-select does not toggle .selected class — blocks multi-select-then-import flow.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/agent/chat (with same session_id across 2 calls)",
+        "issue": "Cross-session memory does NOT accumulate. Test: 1st call 'il mio progetto si chiama Aurora', 2nd call 'Come si chiamava?' returned '🧠 Overseer SIM. Invochiamo Analytica...' — no mention of 'Aurora'. The endpoint creates a fresh LlmChat instance per call in _build_chat(); emergentintegrations.LlmChat with session_id alone does not persist conversation history between Python process invocations. Likely need to manually accumulate user/assistant turns in MongoDB by session_id and inject them as system context or via send_message history, OR confirm if LlmChat supports server-side session persistence and how to enable it.",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Main chat message selection",
+        "issue": "Clicking a .chat-msg in the main project chat does NOT add the .selected class. After click, document.querySelectorAll('.chat-msg.selected').length === 0. The sidebar text instructs 'Seleziona messaggi e clicca \"Crea progetto parallelo\"' but the click handler does not toggle selection. The 'Nuovo progetto parallelo' modal opens correctly but shows 'Verranno importati 0 messaggi da Barca'. Investigate event delegation in app.js for main chat — may be missing a click handler binding (or the selection requires clicking a specific child element / a checkbox that wasn't found).",
+        "selector": ".chat-msg",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_streaming_and_session.py",
+    "/app/backend/tests/test_agent_chat.py",
+    "/app/test_reports/pytest/streaming_results.xml"
+  ],
+  "action_items": [
+    "BACKEND CRITICAL: Implement explicit conversation-history persistence for /api/agent/chat (e.g., store messages in MongoDB keyed by session_id, reload them when rebuilding LlmChat, or pass history into UserMessage). Currently each POST creates a fresh LlmChat instance and Gemini sees only the system prompt + the current message. The session_id is currently echoed but has no semantic effect on Gemini memory.",
+    "FRONTEND HIGH: Wire main-chat click handler to toggle .chat-msg.selected (mirroring the .fw-bubble selection logic in sub-projects). Without this, the 'Crea progetto parallelo' workflow cannot import any messages from the main chat.",
+    "FRONTEND LOW: Consider exposing a clearer affordance (cursor pointer / visual hint) on selectable messages."
+  ],
+  "critical_code_review_comments": [
+    "server.py _build_chat(): constructs a NEW LlmChat per request. session_id is metadata only — no history loaded from DB. For cross-session memory to work, either (a) maintain a per-session message log in MongoDB and replay it on each new LlmChat (via repeated send_message before the live one), or (b) check if emergentintegrations supports server-side memory by session_id and document it. The current spec test 'memoria cross-sessione per progetto' is unsatisfied.",
+    "server.py event_gen(): yields a 'done' marker but does not handle StreamDone explicitly carrying any metadata. Acceptable.",
+    "Streaming endpoint correctly sets headers (X-Accel-Buffering: no, Cache-Control: no-cache) — works through K8s ingress in this preview env.",
+    "Frontend main-chat selection: the spec implies main-chat messages must be selectable for import. The current code only wires selection on .fw-bubble (sub-project windows) per event delegation in buildSubProjectWindow. Add equivalent delegation for .chat-msg in main chat container."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_streaming_and_session.py (new)"
+  ],
+  "success_rate": {
+    "backend": "66% (2/3 new tests passed; streaming + non-stream OK, cross-session memory FAIL; plus all 8 pre-existing tests from iteration_1 still passing)",
+    "frontend": "~80% (streaming UX, engines window, memory CRUD, logs, task add/done/delete, routing add/delete, sessionId persistence all OK; main-chat message selection broken)"
+  },
+  "test_credentials": "N/A — no auth.",
+  "seed_data_creation": "None. localStorage cleared before each scenario.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run: pytest /app/backend/tests/test_streaming_and_session.py -v . Expected: test_stream_sse_spark_chunks PASSES, test_session_memory_accumulates_context FAILS until backend persists chat history. Frontend selectors: chat textarea = '#chat-input-text' (NOT #chat-input). Engine window opens via [data-testid=\"open-memory|logs|tasks|routing\"]. localStorage key = 'sim-is-real-state-v1' with shape {activeProjectId, projects: {<id>: {name, sessionId, messages:[], parentId, ...}}, windows, zCounter}. The streaming-cursor appears as .streaming-cursor while SSE chunks arrive and disappears at done. SessionId pattern: 'barca-<timestamp>' stable across reload. Sub-project flow stops at modal because main chat .chat-msg is not selectable (HIGH priority bug).",
+  "rca of the issue": "Backend cross-session memory: _build_chat() instantiates LlmChat(session_id=...) fresh per HTTP request. emergentintegrations does not auto-load prior turns from the session_id; the model receives only system_message + current UserMessage. Fix: persist {role, content} pairs in mongo collection keyed by session_id, and on each new request call chat.send_message() once per prior turn before the live user message OR use the chat object's message-add API if available. Frontend selection: app.js wires .fw-bubble click delegation in buildSubProjectWindow but lacks equivalent delegation for .chat-msg in the main chat container (sendChatMessage/render path). Adding a 'click' delegated to .chat-msg that toggles m.classList.toggle('selected') should fix the multi-select-create-subproject flow."
+}
