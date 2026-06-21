@@ -445,7 +445,8 @@ function renderChat() {
 
 function buildMessage(m, project) {
   const wrap = document.createElement("div");
-  wrap.className = `chat-msg ${m.role}`;
+  const isSelected = state.selectedMessageIds.has(m.id);
+  wrap.className = `chat-msg ${m.role}${isSelected ? ' selected' : ''}`;
   wrap.dataset.msgId = m.id;
   wrap.setAttribute("data-testid", `msg-${m.id}`);
 
@@ -459,8 +460,8 @@ function buildMessage(m, project) {
   if (m.importedFrom) meta.push(`<span class="cm-imported">⤴ importato da ${escapeHtml(m.importedFrom)}</span>`);
   const metaHtml = meta.length ? `<div class="cm-meta">${meta.join(" · ")}</div>` : "";
 
-  const bubble = `<div class="cm-bubble selectable" data-msg-id="${m.id}">
-    ${m.role !== "system" ? `<span class="cm-checkbox">${state.selectedMessageIds.has(m.id) ? "✓" : ""}</span>` : ""}
+  const bubble = `<div class="cm-bubble selectable${isSelected ? ' selected' : ''}" data-msg-id="${m.id}">
+    ${m.role !== "system" ? `<span class="cm-checkbox">${isSelected ? "✓" : ""}</span>` : ""}
     <div class="cm-content">${m.text}</div>
     ${metaHtml}
   </div>`;
@@ -473,7 +474,6 @@ function buildMessage(m, project) {
 
   if (m.role !== "system") {
     wrap.querySelector(".cm-bubble").addEventListener("click", (e) => {
-      // Don't select on link clicks
       if (e.target.tagName === "A" || e.target.tagName === "CODE") return;
       toggleMessageSelection(m.id);
     });

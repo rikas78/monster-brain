@@ -1,0 +1,38 @@
+{
+  "summary": "RE-TEST iteration 3 PASSED for both bug fixes. Backend cross-session memory now works: same session_id across 2 POST /api/agent/chat correctly recalls 'Atlante' fact (model loads chat_history from MongoDB and passes as initial_messages to LlmChat). DELETE /api/agent/session/{id} returns proper {deleted, session_id} shape and effectively wipes memory. Streaming SSE still works. Frontend main-chat .cm-bubble.selectable click now toggles .selected on BOTH .cm-bubble AND .chat-msg; selection-bar shows '1 messaggi selezionati' with 'Crea progetto parallelo' button; re-clicking deselects and hides bar. Engine windows open and sessionId remains stable across reload. No regressions detected.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_memory_fix_iter3.py",
+    "/app/backend/tests/test_streaming_and_session.py",
+    "/app/backend/tests/test_agent_chat.py",
+    "/app/test_reports/pytest/iter3_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py _load_history/_save_turn: clean implementation; properly excludes _id, sorts by ts asc, limits 30 turns. OK.",
+    "server.py agent_chat_stream: persists user/assistant turns only after stream completes; in case of mid-stream client disconnect, user message may not be saved. Minor robustness concern (low priority).",
+    "DELETE endpoint correctly returns deleted count; consider also clearing related collections (memory/tasks) if scoped per session — not currently required.",
+    "Frontend app.js buildMessage: now correctly applies 'selected' class to both .chat-msg wrap and .cm-bubble. Click delegation on .cm-bubble guards against A/CODE targets — good."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_memory_fix_iter3.py (new)"
+  ],
+  "success_rate": {
+    "backend": "100% (5/5 in iter3 suite + 8/8 iter1 still green)",
+    "frontend": "100% on the two regressed flows (.cm-bubble selection + engines + sessionId stability)"
+  },
+  "test_credentials": "N/A — no auth",
+  "seed_data_creation": "Test sessions created with unique sess-fix-mem-<hex> IDs in chat_history; the test_delete_then_forget test cleans up after itself via DELETE.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Both iteration-2 bugs are resolved. Backend persists chat history in MongoDB collection chat_history (fields: session_id, agent_id, role, content, project_name, ts) and reloads it as initial_messages on each LlmChat instantiation. Frontend wraps .chat-msg with .selected class in addition to .cm-bubble.selectable.selected. Run pytest /app/backend/tests/ -v to regress everything. Greeting bubble selector in iframe: .cm-bubble.selectable. App lives at /monster-brain/index.html inside iframe of the main page.",
+  "rca of the issue": "Original iter2 RCA was correct. Fix implemented: _load_history() pulls past turns from db.chat_history filtered by session_id+agent_id sorted ascending; _save_turn() inserts user+assistant turn after each chat. LlmChat now receives these as initial_messages, giving Gemini full conversation context. Frontend buildMessage now adds 'selected' to BOTH wrap.className and the .cm-bubble innerHTML, and toggleMessageSelection re-renders the chat applying the class consistently."
+}

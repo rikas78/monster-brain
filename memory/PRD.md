@@ -59,19 +59,20 @@ Requisiti chiave:
 - Quadrante Keeper/MACROSS, multi-finestra flottante, awareness Overseer, layout 240/1fr/440px
 - Selezione messaggi + crea progetto parallelo, taskbar minimizzazione, modali
 
-### Iterazione 4 (20 Jun 2026) — **LLM reale + UI enhancers** ✅
-- [x] Backend endpoint `POST /api/agent/chat` con Gemini 3 Flash via Emergent LLM Key
-- [x] 17 system prompt italiani (7 Keepers + 5 Evokers + 5 meta) in `agents_prompts.py`
-- [x] `runner.js` ora chiama backend; fallback offline ai template se backend assente
-- [x] Routing Overseer aggiornato con parole chiave IT (analizza, idea, ordina, migliora, empatia, semplifica, ribalta, cad, video, foto, audio, robot)
-- [x] Microfono 🎤 (Web Speech API, it-IT) con stato `recording` (animazione pulse)
-- [x] Upload file 📎 (txt/md/json/csv/codice) → invia content a Keeper Analytica
-- [x] TTS toggle 🔇/🔊 che legge automaticamente le risposte Overseer (italiano)
-- [x] Input MACROSS compile in right dock con esempio + hint codici (A/S/W/G/C/O/E)
-- [x] Pipeline result panel con step-by-step output di ogni Keeper
-- [x] Iframe React shell con `allow="microphone; autoplay"` per permessi browser
-- [x] ZIP refresh-ato con tutti i nuovi file
-- [x] Test backend (8/8 pytest) + frontend (e2e) tutti passati
+### Iterazione 5 (21 Jun 2026) — **Streaming + Memoria + Engine panels + Multi-select** ✅
+- [x] **Streaming SSE** token-by-token: nuovo `POST /api/agent/chat/stream` (text/event-stream). Frontend `runner.stream(id, payload, onChunk)` legge ReadableStream e aggiorna in-place la bubble (`.cm-content`) con cursor `▍` pulsante che sparisce a fine stream.
+- [x] **Memoria cross-sessione**: collection MongoDB `chat_history` persiste `{session_id, agent_id, role, content, project_name, ts}`; ogni chiamata `/api/agent/chat[/stream]` ricarica gli ultimi 30 turn via `_load_history` e li passa come `initial_messages` a `LlmChat`. Endpoint `DELETE /api/agent/session/{id}` per reset.
+- [x] **Sessione stabile per progetto**: ogni `project.sessionId = "{id}-{ts}"` generato alla creazione, propagato a `_UIAdapter.setSession()` prima di ogni chat. Persiste in localStorage.
+- [x] **Pannelli UI Engine** in finestra flottante con tab Memory/Logs/Tasks/Routing:
+  - Memory: CRUD chiave-valore (set/delete/snapshot)
+  - Logs: lista cronologica con severity badge (info/warn/error/success), bottone Clear, log automatici per `runtime-boot`, `overseer-route`, `macross-start`, `macross-done`
+  - Tasks: aggiungi/completa/elimina con priorità low/med/high
+  - Routing: 12 regole default (analytica, spark, orderly, growflow, empathos, calmmind, wildshift + 5 evoker), add/remove regole custom
+  - Pulsanti nel right-dock: `open-memory`, `open-logs`, `open-tasks`, `open-routing`
+- [x] **Send to main multi-select**: cliccando bubble in finestra sub-progetto si applica `.selected` su `.fw-bubble`; `sendToMain(winId)` invia tutti i messaggi selezionati al parent con badge "⤴ importato da X"; fallback all'ultimo Overseer se niente è selezionato.
+- [x] **Click-to-select anche nel main chat**: `.cm-bubble.selectable.selected` + classe `.chat-msg.selected` con outline blu, per coerenza con sub-project (necessario per "Crea progetto parallelo").
+- [x] emergentintegrations aggiornato a 0.2.0 (supporta `stream_message` e `initial_messages`)
+- [x] Test 11/11 passati (vedi iteration_3.json)
 
 ## Backend API
 
