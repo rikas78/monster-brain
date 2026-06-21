@@ -93,11 +93,11 @@ Response:
 
 Tutti gli `agent_id` validi: `analytica`, `spark`, `wildshift`, `growflow`, `empathos`, `calmmind`, `orderly`, `evoker_cad`, `evoker_media`, `evoker_photo`, `evoker_audio`, `evoker_rover`, `overseer`, `nexa`, `arkay`, `macross`, `archivist`.
 
-## Test status (20 Jun 2026)
-- Backend pytest: **8/8 OK** (`/app/backend/tests/test_agent_chat.py`)
-- Frontend e2e Playwright (iframe context): **tutti i flussi OK**
+## Test status (21 Jun 2026, iteration_3)
+- Backend pytest: **13/13 OK** (5 nuovi memoria + 8 baseline)
+- Frontend e2e Playwright (iframe): **tutti i flussi OK**
 - Console JS: **0 errori**
-- Tempi medi: chat ~4s, pipeline MACROSS 3 step ~17s
+- Bug fissati: memoria cross-sessione, click-to-select main chat
 
 ## Backlog / future (P1-P2)
 
