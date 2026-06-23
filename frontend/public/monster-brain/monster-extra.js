@@ -228,7 +228,9 @@
     const s = window.__state;
     if (!s) return;
     document.getElementById('mode-auto')?.addEventListener('click', () => {
-      s.modes.autoOverseer = !s.modes.autoOverseer;
+      // Radio-like: cliccando AUTO mentre già attivo, non lo si disattiva
+      if (s.modes.autoOverseer) return;
+      s.modes.autoOverseer = true;
       updateModeUI();
       window.__saveState?.();
     });

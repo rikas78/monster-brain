@@ -1,130 +1,128 @@
-# SIM IS REAL · Monster Brain — Multi-Agent Workspace
+# SIM IS REAL · Monster Brain + BB-1 — Multi-Agent Workspace + Robot Brain
 
-## Problem statement (originale, in italiano)
-Sistema AI multi-agente chiamato "SIM IS REAL". Workspace dove l'utente lavora su PROGETTI
-(es. "Barca") e può staccare SOTTO-PROGETTI paralleli (es. "Elica") in finestre separate ma collegate.
+## Problem statement
+Sistema multi-agente AI in vanilla HTML/CSS/JS + backend FastAPI con:
+- Workspace creativo con sotto-progetti flottanti
+- 12 agenti specializzati (7 Keeper + 5 Evoker) selezionabili per progetto
+- MACROSS dinamico generato dagli agenti attivi
+- Modalità AUTO (Archivista autonomo), DEEP (Claude Sonnet), BRAINSTORM (voce continua)
+- Drag&drop multimodale con vision Gemini
+- BB-1 robot (PiCar-X su Raspberry Pi) controllato via WebSocket + AI vision loop
+- Italiano nativo, scaricabile come ZIP
 
-Requisiti chiave:
-- Chat protagonista (lo spazio creativo deve essere il più grande)
-- Quadrante MACROSS richiamabile on-demand (popout/dock card), NON al centro
-- Bottone "⊕ Crea progetto parallelo da selezione"
-- Finestre flottanti draggable/resizable/minimizzabili con controlli min/max/close + "invia al main"
-- Lista sotto-progetti laterale + nel right-dock
-- Awareness costante su quale Overseer sta parlando (5 segnali ridondanti)
-- Stile pulito, tecnico, leggibile, gerarchia chiara, multi-finestra senza caos
-- L'utente vuole poter scaricare lo ZIP e usare l'app in locale su iMac (`python3 -m http.server`)
-- **LLM vero** (non più mock) per Overseer + Keeper + Evoker, **costo contenuto**
-- Microfono per dettare (it-IT), TTS per leggere risposte, upload file (testo/codice)
-- Input per "compilare" un codice MACROSS-X-Y-Z e vedere la pipeline eseguita
+## Stack
+- **Frontend**: pure vanilla HTML/CSS/JS in `/app/frontend/public/monster-brain/` servito tramite shell React iframe
+- **Backend**: FastAPI con `emergentintegrations 0.2.0` (Gemini 3 Flash + Claude Sonnet 4.5)
+- **DB**: MongoDB (`chat_history`, `status_checks`)
+- **Robot**: client Python `bb1_client.py` su Raspberry + WS endpoint
 
-## Stack & deployment
-- **Vanilla HTML/CSS/JS** in `/app/frontend/public/monster-brain/`
-- Persistenza in `localStorage` (key `sim-is-real-state-v1`)
-- Preview tramite shell React (iframe a tutto schermo con `allow="microphone; autoplay"`)
-- ZIP scaricabile da `/monster-brain.zip` per uso locale (fallback offline se backend non raggiungibile)
-- **Backend FastAPI** (`/api/agent/chat`) usa Emergent LLM Key con `gemini-3-flash-preview` (basso costo)
-
-## Architettura
+## Architettura files
 
 ```
-/app/frontend/public/monster-brain/
-├── index.html              # UI completa (topbar, left rail, chat, right dock, taskbar)
-├── style.css               # Tema dark+light, finestre flottanti, mic/file/tts/macross styles
-├── app.js                  # Orchestratore UI (state, projects, windows, render)
-├── overseer.js             # (legacy) template per fallback offline
-├── macross.js              # Widget quadrante MACROSS popout
-├── archivista.js           # Shim retrocompatibilità
-├── ui-enhancer.js          # Mic + TTS + Upload file + MACROSS compile (vanilla IIFE)
-├── ui-adapter.js           # Espone `window._UIAdapter.{runOverseer,runKeeper,runMacross,setProject}`
-├── bridge.js               # Bridge tra UIAdapter e runtime MB
-├── bootstrap.js            # Runtime: Overseer router (IT+EN keywords), Macross executor, Mem/Log/Task/Route
-├── bus2.js                 # Event bus minimale
-├── agents/
-│   ├── registry.js         # 7 Keepers + 5 Evokers + meta (overseer, nexa, arkay, macross, archivist)
-│   └── runner.js           # AgentRunner → fetch /api/agent/chat (LLM reale) + fallback offline
-├── keepers/                # Definizioni keeper
-├── macross/                # (utility)
-├── memory/ tasks/ logs/ routing/ overseer/   # Sub-engines
-└── README_SUPER_PROMPT.txt # Riferimento originale
-
 /app/backend/
-├── server.py               # FastAPI + endpoint /api/agent/chat & /api/agent/health
-├── agents_prompts.py       # System prompts (italiano) per ogni agente
-└── .env                    # EMERGENT_LLM_KEY
+├── server.py               # FastAPI + tutti gli endpoint /api/*
+├── agents_prompts.py       # 12 agent descriptions + system prompts italiani
+├── bb1_server.py           # BB-1 WS endpoint + REST + AI loop Gemini Vision
+├── bb1_client.py           # Client Python per Raspberry (websockets + cv2 + PiCar-X adapter)
+└── .env                    # EMERGENT_LLM_KEY, MONGO_URL, DB_NAME
+
+/app/frontend/public/monster-brain/
+├── index.html              # UI completa (topbar, left rail, chat, right dock con MACROSS/INTENSITÀ/AGENTI/ENGINES)
+├── style.css               # Tema + nuovi: modes/sliders/agents-chip/spider/bb1/brainstorm
+├── app.js                  # State + projects + windows + chat (streaming + auto-overseer)
+├── monster-extra.js        # AGENTI grid, MACROSS SVG dinamico, sliders, modes, dropzone, BB-1 panel, brainstorm
+├── ui-enhancer.js          # Mic + TTS + MACROSS compile manuale
+├── bootstrap.js + runner.js + bridge.js + ui-adapter.js  # Runtime engines (memory/logs/tasks/routing)
+├── agents/                 # Registry + keepers
+└── README_SUPER_PROMPT.txt # Specifica originale
 ```
 
-## What's been implemented
+## API Backend (tutti sotto `/api`)
 
-### Iterazione 1-3 (precedenti, 29 Jan 2026)
-- Quadrante Keeper/MACROSS, multi-finestra flottante, awareness Overseer, layout 240/1fr/440px
-- Selezione messaggi + crea progetto parallelo, taskbar minimizzazione, modali
+### Agenti
+- `GET /agent/health` → `{status, model, key_present}`
+- `GET /agents/list` → `{agents: [{id,name,icon,description,kind}]}` (12 agenti)
+- `POST /agent/chat` body `{agent_id, message, session_id?, project_name?, deep_think?, intensity?}` → memoria persistente in `chat_history`
+- `POST /agent/chat/stream` → SSE token-by-token
+- `POST /agent/overseer/auto` → Archivista autonomo: classifica intent → sceglie 1-3 agenti → pipeline → output con metadata
+- `POST /agent/vision` body `{agent_id, message, file_base64, mime_type, ...}` → analisi multimodale Gemini
+- `DELETE /agent/session/{id}` → reset memoria
 
-### Iterazione 5 (21 Jun 2026) — **Streaming + Memoria + Engine panels + Multi-select** ✅
-- [x] **Streaming SSE** token-by-token: nuovo `POST /api/agent/chat/stream` (text/event-stream). Frontend `runner.stream(id, payload, onChunk)` legge ReadableStream e aggiorna in-place la bubble (`.cm-content`) con cursor `▍` pulsante che sparisce a fine stream.
-- [x] **Memoria cross-sessione**: collection MongoDB `chat_history` persiste `{session_id, agent_id, role, content, project_name, ts}`; ogni chiamata `/api/agent/chat[/stream]` ricarica gli ultimi 30 turn via `_load_history` e li passa come `initial_messages` a `LlmChat`. Endpoint `DELETE /api/agent/session/{id}` per reset.
-- [x] **Sessione stabile per progetto**: ogni `project.sessionId = "{id}-{ts}"` generato alla creazione, propagato a `_UIAdapter.setSession()` prima di ogni chat. Persiste in localStorage.
-- [x] **Pannelli UI Engine** in finestra flottante con tab Memory/Logs/Tasks/Routing:
-  - Memory: CRUD chiave-valore (set/delete/snapshot)
-  - Logs: lista cronologica con severity badge (info/warn/error/success), bottone Clear, log automatici per `runtime-boot`, `overseer-route`, `macross-start`, `macross-done`
-  - Tasks: aggiungi/completa/elimina con priorità low/med/high
-  - Routing: 12 regole default (analytica, spark, orderly, growflow, empathos, calmmind, wildshift + 5 evoker), add/remove regole custom
-  - Pulsanti nel right-dock: `open-memory`, `open-logs`, `open-tasks`, `open-routing`
-- [x] **Send to main multi-select**: cliccando bubble in finestra sub-progetto si applica `.selected` su `.fw-bubble`; `sendToMain(winId)` invia tutti i messaggi selezionati al parent con badge "⤴ importato da X"; fallback all'ultimo Overseer se niente è selezionato.
-- [x] **Click-to-select anche nel main chat**: `.cm-bubble.selectable.selected` + classe `.chat-msg.selected` con outline blu, per coerenza con sub-project (necessario per "Crea progetto parallelo").
-- [x] emergentintegrations aggiornato a 0.2.0 (supporta `stream_message` e `initial_messages`)
-- [x] Test 11/11 passati (vedi iteration_3.json)
+### Spider (esecutore comandi)
+- `POST /spider/execute` body `{command, args}` → whitelist sicura (no rm/mv/curl)
+- `GET /spider/whitelist` → lista comandi consentiti
 
-## Backend API
+### BB-1 robot
+- `WS /bb1/ws` → connessione persistente per Raspberry (frame + sensori in/comandi out)
+- `GET /bb1/state` → stato corrente (connected, mode, last_frame_b64, last_sensors, last_ai_decision)
+- `GET /bb1/logs` → log decisioni AI + eventi
+- `POST /bb1/command` body `{action, speed, angle, duration_ms}` → comando manuale
+- `POST /bb1/mode` body `{mode}` → idle | manual | follow_me | explore | patrol
+- `POST /bb1/emergency_stop` → stop immediato + mode=idle
+- `GET /bb1/client` → sorgente `bb1_client.py` + istruzioni setup
 
-### `GET /api/agent/health`
-```json
-{"status": "ok", "model": "gemini-3-flash-preview", "key_present": true}
+## Comando per Raspberry Pi (BB-1 client)
+
+```bash
+# Installazione (una tantum)
+pip3 install websockets opencv-python numpy face_recognition
+
+# Avvio (con PiCar-X esistente)
+BB1_WS_URL=wss://content-builder-126.preview.emergentagent.com/api/bb1/ws \
+  BB1_CAMERA_INDEX=0 \
+  PICARX_MODULE=picarx \
+  python3 bb1_client.py
 ```
 
-### `POST /api/agent/chat`
-Request:
-```json
-{"agent_id": "analytica", "message": "Analizza i dati", "session_id": "...", "project_name": "Barca"}
-```
-Response:
-```json
-{"agent_id": "analytica", "output": "📊 **Analytica**\n...", "session_id": "...", "ts": "2026-06-20T..."}
-```
+`PICARX_MODULE` deve essere il nome del modulo Python PiCar-X **già esistente** sul Raspberry. Il client cerca dinamicamente la classe `Picarx` (Sunfounder) o funzioni globali `forward/backward/stop/set_dir_servo_angle`. Se non lo trova → DRY-RUN (log solo).
 
-Tutti gli `agent_id` validi: `analytica`, `spark`, `wildshift`, `growflow`, `empathos`, `calmmind`, `orderly`, `evoker_cad`, `evoker_media`, `evoker_photo`, `evoker_audio`, `evoker_rover`, `overseer`, `nexa`, `arkay`, `macross`, `archivist`.
+## What's been implemented (timeline)
 
-## Test status (21 Jun 2026, iteration_3)
-- Backend pytest: **13/13 OK** (5 nuovi memoria + 8 baseline)
-- Frontend e2e Playwright (iframe): **tutti i flussi OK**
-- Console JS: **0 errori**
-- Bug fissati: memoria cross-sessione, click-to-select main chat
+### Iter 4 → Iter 5 (precedenti)
+- Workspace vanilla, 12 agenti runtime, MACROSS sequenza, streaming, memoria cross-session, engine panels, multi-select send to main
 
-## Backlog / future (P1-P2)
+### Iter 6 (23 Jun 2026) — **BB-1 + Archivista autonomo + UI dinamica completa** ✅
+- [x] **12 agenti completi** esposti dal backend `/api/agents/list`; pannello AGENTI nel dock con chip colorati (blu keeper, arancione evoker)
+- [x] **MACROSS dinamico SVG**: nodi cliccabili che si aggiornano in real-time quando attivi/disattivi agenti; codice (es. `MACROSS-A-S-W-G`) generato dagli agenti attivi
+- [x] **Pannello AGENTI nell'engine window**: 12 card con descrizione + toggle switch + bottoni Tutti/Nessuno
+- [x] **4 sliders intensità** (Creatività / Codice / Logica / Estetica 0-100) → passati come modificatore al system prompt
+- [x] **Mode AUTO** (di default): chiama `/api/agent/overseer/auto` che classifica intent + sceglie agenti + esegue pipeline + restituisce metadata visibili sotto la risposta
+- [x] **Mode DEEP**: passa a Claude Sonnet 4.5 (`claude-sonnet-4-5-20250929`) per ragionamento
+- [x] **Mode BRAINSTORM**: overlay full-screen con orb pulsante, mic continuo, auto-send dopo 1.5s silenzio, risposta TTS, loop
+- [x] **Drag&drop multimodale**: trascini foto/video/PDF → chip "📎 nome.pdf" → invio via `/api/agent/vision` (Gemini multimodale)
+- [x] **Cancella progetto**: bottone 🗑 nel menu progetti, conferma, rimuove anche sub-progetti collegati
+- [x] **Spider engine tab**: esegue comandi in whitelist (echo, ls, pwd, node, python3, ecc.); output colorato verde/rosso
+- [x] **BB-1 engine tab**: feed camera, controlli direzionali, modalità AI, istruzioni Raspberry. Polling stato ogni 1.5s.
+- [x] **bb1_server.py**: WS endpoint + REST + AI loop con Gemini Vision (follow_me/explore/patrol) + safety stop a <25cm
+- [x] **bb1_client.py**: Python per Raspberry con websockets + cv2 + face_recognition opzionale + PiCar-X adapter (NON riscrive il codice motori esistente, lo importa)
+- [x] **System prompts riscritti**: niente più limite "max 5 righe" o emoji forzato; risposte di lunghezza appropriata; "non rifiutare compiti"
+- [x] **Memoria limitata a 10 turn** (anti-lentezza)
+- [x] **Test backend 11/11 OK** (incluso WS BB-1 end-to-end); **frontend ~95% OK** (tutti i flow validati)
 
-### P1 (alto valore)
-- Memoria persistente cross-sessione (oggi `session_id` random per chat) — usare un id per progetto
-- Streaming token-by-token (oggi `send_message` non-stream → utente attende 4-8s di silenzio)
-- "Send to main" con selezione multipla dei messaggi del sub-project
-- Hotkey ⌘1/⌘2 per saltare tra progetti
+## Test status (23 Jun 2026 · iteration_4.json)
+- Backend pytest: **11/11 OK** — agenti catalogue, overseer/auto, deep_think, spider whitelist + rm-forbidden, BB-1 state/command/mode/client, WS hello → sensors → frame → state reflection → disconnect
+- Frontend Playwright: tutti i flow OK (12 chips, toggle, MACROSS update, sliders, modes, engine tabs, send AUTO con metadata, drag&drop, delete project, BB-1 controls)
+- Console JS: 0 errori fatali
 
-### P2 (medio)
-- Pannelli UI Memory / Logs / Tasks / Routing (i runtime engine esistono già lato JS)
-- Ricerca globale ⌘K nei progetti e messaggi
-- Export progetto + sub-progetti come bundle JSON / cartella artefatti
-- Drag-and-drop di un sub-project window verso il main per inviare contenuto
-- Rinomina/cancella progetto da sidebar (right-click)
-- Voce TTS premium (es. ElevenLabs italiana) come opzione
+## Backlog / future
 
-### P3 (basso)
-- Modalità "agent debate" (più keeper rispondono in parallelo, l'overseer sintetizza)
-- Memory engine con embedding per richiamare contesti passati
+### P1
+- Streaming overseer auto (oggi non-stream nel multi-step)
+- Pipeline parallela quando possibile (oggi sequenziale → 30-60s per 3+ agenti)
+- WebSocket cross-device per iPhone/Redmi/Raspberry (oggi solo Raspberry)
 
-## User personas
-1. Progettista (ingegnere navale) → progetto principale + moduli verticali (Elica, Interni, Motore)
-2. Creativo/designer → workspace come tavolo di lavoro multi-thread
-3. PM/strategist → coordina Overseer per area di expertise
+### P2
+- Galleria asset di progetto (immagini caricate visibili nel rail)
+- Export progetto + sub-progetti come bundle JSON
+- Hotkey ⌘1/⌘2 tra progetti
+- "Agent debate" mode (più keeper paralleli + sintesi)
+
+### P3
+- Voce TTS premium (ElevenLabs IT)
+- Memory engine con embedding
+- Dave/Master auto-evoluzione
 
 ## Note operative
-- Costo LLM: Gemini 3 Flash è ~10x più economico di Sonnet/Pro; ogni messaggio = 1 chiamata, ogni MACROSS = N chiamate (N=lunghezza pipeline)
-- Se si vuole switchare modello, basta cambiare `.with_model(...)` in `server.py` agent_chat
-- Per ricaricare la chiave: `Profile → Universal Key → Add Balance`
+- **Costo LLM**: Gemini Flash è il default per overseer/auto + chat. Claude Sonnet 4.5 solo se DEEP è attivo (10x più caro). Vision: Gemini multimodale (incluso nel costo Flash).
+- **Per ricaricare la chiave**: Profile → Universal Key → Add Balance
+- **Connessione cross-device**: ogni device che può fare HTTP/WS verso `REACT_APP_BACKEND_URL` può parlare con BB-1. Per iPhone/Redmi: serve un piccolo client (es. Shortcut iOS che chiama `/api/agent/chat` o `/api/bb1/command`).
