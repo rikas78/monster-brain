@@ -285,12 +285,14 @@
     wireMacrossCompile();
     observeChatForTts();
 
-    // Re-applica gli enhancer se il DOM cambia (re-render di app.js)
-    const root = document.getElementById('app') || document.body;
-    const reapply = new MutationObserver(() => {
-      addMicButton(); addFileButton(); addTtsButton(); wireMacrossCompile();
-    });
-    reapply.observe(root, { childList: true, subtree: true });
+    // Re-applica gli enhancer su click dei pulsanti che fanno re-render della chat
+    // (evitiamo MutationObserver che causava loop infiniti)
+    setInterval(() => {
+      if (!document.getElementById('mb-mic')) addMicButton();
+      if (!document.getElementById('mb-file-btn')) addFileButton();
+      if (!document.getElementById('mb-tts')) addTtsButton();
+      if (!document.getElementById('mm-compile-run')?.dataset?.wired) wireMacrossCompile();
+    }, 1500);
 
     // Pre-carica le voci TTS (alcuni browser le caricano lazy)
     if ('speechSynthesis' in window) {

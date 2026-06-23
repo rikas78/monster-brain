@@ -10,6 +10,17 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Brainstorming overlay -->
+  <div class="brainstorm-overlay" id="brainstorm-overlay" data-testid="brainstorm-overlay">
+    <div class="brainstorm-panel">
+      <div class="bs-orb" id="bs-orb"></div>
+      <div class="bs-status" id="bs-status">In ascolto…</div>
+      <div class="bs-transcript" id="bs-transcript">parla pure</div>
+      <div class="bs-response" id="bs-response"></div>
+      <button class="bs-exit" id="bs-exit" data-testid="bs-exit">Esci dalla modalità</button>
+    </div>
+  </div>
+
   <div id="app">
     <!-- ============== TOPBAR ============== -->
     <header class="topbar" data-testid="topbar">
@@ -105,7 +116,19 @@
           <button id="btn-clear-sel" class="btn-ghost">deseleziona</button>
         </div>
 
-        <div class="chat-input-wrap">
+        <div class="chat-modes" data-testid="chat-modes">
+          <button class="mode-btn active" id="mode-auto" data-testid="mode-auto" title="L'Archivista sceglie gli agenti">🧭 AUTO</button>
+          <button class="mode-btn" id="mode-deep" data-testid="mode-deep" title="Ragionamento approfondito (Claude Sonnet)">🧠 DEEP</button>
+          <button class="mode-btn" id="mode-brain" data-testid="mode-brain" title="Mic continuo + risposta vocale">💬 BRAINSTORM</button>
+          <div class="mode-spacer"></div>
+          <span class="mode-status" id="mode-status" data-testid="mode-status">Modalità: Auto</span>
+        </div>
+
+        <div class="chat-input-wrap" id="chat-dropzone" data-testid="chat-dropzone">
+          <div class="dropzone-overlay" id="dropzone-overlay">
+            <div class="dz-inner">📥 Rilascia foto, video, PDF, audio — l'Archivista li analizza</div>
+          </div>
+          <div id="attachments-bar" class="attachments-bar" data-testid="attachments-bar"></div>
           <textarea id="chat-input-text" rows="1" placeholder="Scrivi al Overseer BARCA…" data-testid="chat-input-text" autocomplete="off"></textarea>
           <div class="chat-input-actions">
             <span class="ci-hint">⏎ invia · ⇧⏎ a capo</span>
@@ -119,27 +142,20 @@
 
         <section class="dock-card" data-testid="dock-macross">
           <header class="dock-head">
-            <span class="dh-title">◇ MACROSS</span>
+            <span class="dh-title">◇ MACROSS DINAMICO</span>
             <button class="dock-btn" id="open-macross" data-testid="open-macross">apri ↗</button>
           </header>
           <div class="card-body macross-mini">
-            <div class="mm-code" id="mm-code">MACROSS-A2-AO</div>
-            <div class="mm-row">
-              <span class="mm-label">Potenza</span>
-              <span class="mm-val" id="mm-power">80</span>
-            </div>
-            <div class="mm-bar"><div class="mm-bar-fill" id="mm-bar-fill"></div></div>
-            <div class="mm-row">
-              <span class="mm-label">Modulo X</span>
-              <span class="mm-val" id="mm-modx">OFF</span>
+            <div class="mm-code" id="mm-code" data-testid="mm-code">MACROSS-O</div>
+            <div class="macross-svg-wrap" id="macross-svg-wrap" data-testid="macross-svg-wrap">
+              <!-- SVG dinamico iniettato da JS -->
             </div>
             <div class="mm-compile">
-              <label class="mm-compile-label">Compila pipeline (es. <code>MACROSS-A-S-G</code>)</label>
+              <label class="mm-compile-label">Compila manualmente</label>
               <div class="mm-compile-row">
                 <input id="mm-compile-input" type="text" placeholder="MACROSS-A-S-G" data-testid="mm-compile-input" autocomplete="off" />
                 <button id="mm-compile-run" class="dock-btn dock-btn-primary" data-testid="mm-compile-run">▶ Esegui</button>
               </div>
-              <div class="mm-compile-hint">A=Analytica · S=Spark · W=WildShift · G=GrowFlow · C=CalmMind · O=Orderly · E=Empathos</div>
               <div id="mm-compile-input2-wrap" class="mm-compile-row">
                 <input id="mm-compile-input2" type="text" placeholder="Input opzionale (testo)…" data-testid="mm-compile-input2" autocomplete="off" />
               </div>
@@ -147,12 +163,41 @@
           </div>
         </section>
 
+        <section class="dock-card" data-testid="dock-intensity">
+          <header class="dock-head">
+            <span class="dh-title">◇ INTENSITÀ</span>
+          </header>
+          <div class="card-body intensity-card">
+            <div class="intensity-row">
+              <label>🎨 Creatività</label>
+              <input type="range" min="0" max="100" id="int-creativity" data-testid="int-creativity" />
+              <span class="int-val" id="int-creativity-val">50</span>
+            </div>
+            <div class="intensity-row">
+              <label>💻 Codice</label>
+              <input type="range" min="0" max="100" id="int-code" data-testid="int-code" />
+              <span class="int-val" id="int-code-val">50</span>
+            </div>
+            <div class="intensity-row">
+              <label>🔬 Logica</label>
+              <input type="range" min="0" max="100" id="int-logic" data-testid="int-logic" />
+              <span class="int-val" id="int-logic-val">50</span>
+            </div>
+            <div class="intensity-row">
+              <label>✨ Estetica</label>
+              <input type="range" min="0" max="100" id="int-aesthetics" data-testid="int-aesthetics" />
+              <span class="int-val" id="int-aesthetics-val">50</span>
+            </div>
+          </div>
+        </section>
+
         <section class="dock-card">
           <header class="dock-head">
-            <span class="dh-title">◇ AGENTS ATTIVI</span>
+            <span class="dh-title">◇ AGENTI</span>
+            <button class="dock-btn" id="open-agents" data-testid="open-agents">tutti ↗</button>
           </header>
           <div class="card-body agents-grid" id="agents-grid" data-testid="agents-grid">
-            <!-- popolato da JS -->
+            <!-- popolato da JS dal catalogo -->
           </div>
         </section>
 
@@ -175,6 +220,8 @@
             <button class="dock-btn" data-testid="open-logs" data-engine="logs"><span class="eb-icon">📜</span>LOGS</button>
             <button class="dock-btn" data-testid="open-tasks" data-engine="tasks"><span class="eb-icon">✅</span>TASKS</button>
             <button class="dock-btn" data-testid="open-routing" data-engine="routing"><span class="eb-icon">🔀</span>ROUTING</button>
+            <button class="dock-btn" data-testid="open-agents-tab" data-engine="agents"><span class="eb-icon">🛡</span>AGENTI</button>
+            <button class="dock-btn" data-testid="open-spider" data-engine="spider"><span class="eb-icon">🕷</span>SPIDER</button>
           </div>
         </section>
 
@@ -275,5 +322,6 @@
   <script src="archivista.js"></script>
   <script src="app.js"></script>
   <script type="module" src="ui-enhancer.js"></script>
+  <script src="monster-extra.js"></script>
 </body>
 </html>

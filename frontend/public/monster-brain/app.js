@@ -71,6 +71,14 @@ let state = {
   windows: {},       // id → { id, x, y, w, h, minimized, focused, z, type, projectId }
   zCounter: 10,
   selectedMessageIds: new Set(),
+  // Modalità Archivista
+  modes: {
+    deepThink: false,        // Claude Sonnet 4.5
+    autoOverseer: true,      // chiama /agent/overseer/auto
+    brainstorm: false,       // mic continuo + TTS auto
+  },
+  intensity: { creativity: 50, code: 50, logic: 50, aesthetics: 50 },
+  agentsCatalogue: [],       // popolato dal backend
 };
 
 const SIM_DATA = window.SIM_DATA = {
@@ -110,10 +118,16 @@ function saveState() {
       projects: state.projects,
       windows: state.windows,
       zCounter: state.zCounter,
+      modes: state.modes,
+      intensity: state.intensity,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(lean));
   } catch (e) { console.warn("save fail", e); }
 }
+// Espone allo script monster-extra.js
+window.__state = state;
+window.__saveState = saveState;
+window.__renderAll = () => { try { renderAll(); } catch {} };
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -164,10 +178,12 @@ function bootState() {
     type: "main",
     parentId: null,
     keepers: ["A", "O"],
+    activeAgents: ["analytica","spark","wildshift","growflow","empathos","calmmind","orderly","evoker_cad","evoker_media","evoker_photo","evoker_audio","evoker_rover"],
     macrossCode: "MACROSS-A2-AO",
     power: 80,
     messages: [],
     sessionId: "barca-" + Date.now(),
+    assets: [],
   };
   state.projects.barca = barca;
   barca.messages.push({
@@ -270,14 +286,23 @@ function renderProjectMenu() {
   menu.innerHTML = "";
   Object.values(state.projects).forEach((p) => {
     const item = document.createElement("div");
-    item.className = "project-menu-item" + (p.id === state.activeProjectId ? " active" : "");
+    item.className = "project-menu-item rail-item" + (p.id === state.activeProjectId ? " active" : "");
     item.setAttribute("data-testid", `pm-${p.id}`);
     item.innerHTML = `
       <span class="pm-dot" style="background:${p.color}"></span>
-      <span>${escapeHtml(p.name)}</span>
-      <span class="pm-tag">${p.type === "sub" ? "sub" : "main"}</span>`;
-    item.addEventListener("click", () => {
+      <span style="flex:1">${escapeHtml(p.name)}</span>
+      <span class="pm-tag">${p.type === "sub" ? "sub" : "main"}</span>
+      <span class="proj-actions">
+        <button class="proj-del-btn" data-testid="proj-del-${p.id}" title="Cancella progetto">🗑</button>
+      </span>`;
+    item.addEventListener("click", (e) => {
+      if (e.target.closest('.proj-del-btn')) return;
       switchProject(p.id);
+      document.getElementById("project-menu").classList.add("hidden");
+    });
+    item.querySelector('.proj-del-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.__deleteProject?.(p.id);
       document.getElementById("project-menu").classList.add("hidden");
     });
     menu.appendChild(item);
@@ -505,20 +530,63 @@ function updateSelectionBar() {
 async function sendChatMessage() {
   const input = document.getElementById("chat-input-text");
   const text = input.value.trim();
-  if (!text) return;
+  if (!text && !(window.__processAttachmentsBeforeSend)) return;
   const p = getActiveProject();
   if (!p.sessionId) p.sessionId = p.id + "-" + Date.now();
-  p.messages.push({ id: uid("msg"), role: "user", text: escapeHtml(text), ts: nowISO() });
+  if (text) {
+    p.messages.push({ id: uid("msg"), role: "user", text: escapeHtml(text), ts: nowISO() });
+  }
   input.value = "";
   input.style.height = "auto";
 
-  // Placeholder Overseer (streaming): mostra ⏳ subito e poi aggiorna token-by-token
+  // 1) Processa attachments via vision endpoint (se presenti)
+  if (window.__processAttachmentsBeforeSend) {
+    const atts = await window.__processAttachmentsBeforeSend(text, p.name, p.sessionId);
+    if (atts && atts.length) {
+      atts.forEach(a => {
+        p.messages.push({
+          id: uid("msg"), role: "overseer", ts: nowISO(),
+          text: `📎 <b>${escapeHtml(a.file)}</b><br>` + formatOverseerReply(a.output)
+        });
+      });
+      renderChat();
+      saveState();
+      if (!text) return;
+    }
+  }
+
+  // 2) Placeholder Overseer (streaming): mostra ⏳ subito e poi aggiorna token-by-token
   const replyId = uid("msg");
   const replyMsg = { id: replyId, role: "overseer", text: '<span class="streaming-cursor">⏳</span>', ts: nowISO(), streaming: true };
   p.messages.push(replyMsg);
   renderChat();
 
   await window._UIAdapterReady;
+  const modes = state.modes || {};
+
+  // 3) Modalità AUTO → chiama overseer/auto e mostra metadata (intent, agenti scelti, MACROSS)
+  if (modes.autoOverseer && window.__callAutoOverseer) {
+    try {
+      const meta = await window.__callAutoOverseer(text, p);
+      const body = formatOverseerReply(meta.output);
+      const metaHtml = `<div class="overseer-meta">
+        <span class="om-label">intent:</span> ${escapeHtml(meta.intent)}<br>
+        <span class="om-label">agents:</span> ${(meta.agents_chosen||[]).join(' → ')}<br>
+        <span class="om-label">macross:</span> ${escapeHtml(meta.macross_code)}<br>
+        <span class="om-label">intensity:</span> C${meta.intensity.creativity}·Co${meta.intensity.code}·L${meta.intensity.logic}·E${meta.intensity.aesthetics}
+      </div>`;
+      replyMsg.text = body + metaHtml;
+      replyMsg.streaming = false;
+      updateMessageInPlace(replyId, replyMsg.text);
+      saveState();
+      return;
+    } catch (e) {
+      // fallback al flusso normale
+      console.warn('auto-overseer fail, fallback', e);
+    }
+  }
+
+  // 4) Flusso normale (streaming overseer route per keyword)
   if (window._UIAdapter) {
     try {
       window._UIAdapter.setProject?.(p.name);
@@ -539,10 +607,6 @@ async function sendChatMessage() {
       replyMsg.streaming = false;
       updateMessageInPlace(replyId, replyMsg.text);
     }
-  } else {
-    replyMsg.text = (window.Overseer && window.Overseer.reply) ? window.Overseer.reply(text, p) : '…';
-    replyMsg.streaming = false;
-    updateMessageInPlace(replyId, replyMsg.text);
   }
   saveState();
 }
@@ -612,10 +676,12 @@ function confirmParallelCreate() {
     parentId: parent.type === "main" ? parent.id : parent.parentId,
     parentName: parent.type === "main" ? parent.name : (state.projects[parent.parentId] || {}).name,
     keepers: parent.keepers ? [...parent.keepers] : ["A","O"],
+    activeAgents: parent.activeAgents ? [...parent.activeAgents] : ["analytica","orderly"],
     macrossCode: parent.macrossCode,
     power: parent.power,
     messages: [],
     sessionId: id + "-" + Date.now(),
+    assets: [],
   };
 
   // Saluto Overseer
@@ -680,10 +746,12 @@ function confirmNewProject() {
     type: "main",
     parentId: null,
     keepers: ["A", "O"],
+    activeAgents: ["analytica","spark","wildshift","growflow","empathos","calmmind","orderly","evoker_cad","evoker_media","evoker_photo","evoker_audio","evoker_rover"],
     macrossCode: "MACROSS-A2-AO",
     power: 80,
     messages: [],
     sessionId: id + "-" + Date.now(),
+    assets: [],
   };
   newProj.messages.push({
     id: uid("msg"), role: "overseer",
@@ -1038,6 +1106,9 @@ function buildEngineWindow(w) {
     { id: "logs",    label: "📜 LOGS"    },
     { id: "tasks",   label: "✅ TASKS"   },
     { id: "routing", label: "🔀 ROUTING" },
+    { id: "agents",  label: "🛡 AGENTI"  },
+    { id: "spider",  label: "🕷 SPIDER"  },
+    { id: "bb1",     label: "🤖 BB-1"    },
   ];
 
   el.innerHTML = `
@@ -1094,6 +1165,9 @@ function renderEngineContent(container, tab) {
   else if (tab === "logs")    renderEngineLogs(container);
   else if (tab === "tasks")   renderEngineTasks(container);
   else if (tab === "routing") renderEngineRouting(container);
+  else if (tab === "agents")  window.__renderAgentsTab?.(container);
+  else if (tab === "spider")  window.__renderSpiderTab?.(container);
+  else if (tab === "bb1")     window.__renderBB1Tab?.(container);
 }
 
 function renderEngineMemory(container) {
